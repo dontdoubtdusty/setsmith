@@ -12,7 +12,7 @@ Build and test. Run from the repo root in PowerShell.
 |---|---|
 | Build + render test + GUI smoke test | `powershell -NoProfile -ExecutionPolicy Bypass -File tools\check.ps1` |
 | Rebuild the slim template data | `powershell -NoProfile -ExecutionPolicy Bypass -File tools\make-slim-data.ps1` |
-| Task board (http://localhost:5179) | `Jello Board.bat` (needs the .NET 10 SDK) |
+| Task board (read-only page) | `Board.bat` (needs Node; kit `../claude/kit/board/`) |
 
 - **Toolchain:** MSYS2 UCRT64 at `D:\msys64` (GCC, CMake, Ninja, wxWidgets 3.2, Boost.Regex, Hunspell). `check.ps1` drives it through `D:\msys64\usr\bin\bash.exe`, so you don't need to open an MSYS2 shell.
 - **Reconfigure after adding or removing sources.** CMake finds sources with `file(GLOB)`, and `check.ps1` reconfigures every run.

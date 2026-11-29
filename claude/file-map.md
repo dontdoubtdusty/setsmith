@@ -12,7 +12,7 @@ The places where Setsmith differs from upstream. Use `git diff upstream/master..
 | `tools/make-m15-hd.ps1` | Builds the 744 x 1039 M15 frames, crowns, P/T boxes and blend masks from the pack's layer kit (run by `make-slim-data.ps1`) |
 | `tools/slim-test.mse-set`, `slim-test.reference.txt` | Seven test cards and their render hashes |
 | `tools/frames-test.mse-set`, `frames-test.reference.txt` | Saga, DFC, adventure, borderless and etched foil test cards and their render hashes |
-| `tools/JelloBoard/`, `Jello Board.bat` | Local task board (copied from birb-box) |
+| `Board.bat`, `claude/board/` | Read-only task board: one JSON file per card, page rebuilt by the shared kit (`../claude/kit/board/`). |
 | `tools/make-icon.ps1` | Generates the Setsmith app icon (`resource/icon/app.ico`) |
 | `tools/uvs-test.mse-set`, `uvs-test.reference.txt` | UniVersus test cards (generated art) and their render hashes |
 | `tools/make-uvs-assets.ps1` | Draws the UVS frame PNGs except the stat digits (boxes, shields, labels, icons, Character theme panels) into `templates/` |

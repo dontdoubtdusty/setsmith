@@ -2,6 +2,11 @@
 
 Newest first. Keep each entry short: what changed, what was verified, what's next.
 
+## 2026-11-29 (task board)
+
+- Jello board (a .NET server) replaced by the read-only board page from the shared kit `../claude/kit/board/`: `Board.bat` rebuilds `claude/board.html` (git-ignored) and opens it. `tools/JelloBoard` and `Jello Board.bat` deleted. Cards unchanged.
+- Verified: the page builds (11 cards). Not committed.
+
 ## 2026-11-22 (editor restyle, speed and dead-code pass)
 
 - **Editor restyle (f1039e15):** editor and dashboard open full screen by default (F11, header buttons or double-clicking the header for a window; `set_window_fullscreen`). Header band (`gui/set/header_bar.*`) replaces the native toolbar, tab bar and status bar; menu button in full screen. Line icons drawn in code (`gui/icons.*`), blue-black palette, gold list selection. Added `resource/setsmith.manifest`: without it there were no visual styles, so the dark themes never applied.
