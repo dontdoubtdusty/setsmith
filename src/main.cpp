@@ -163,8 +163,9 @@ int MSE::OnRun() {
           return EXIT_SUCCESS;
         } else if (arg == _("--version") || arg == _("-v") || arg == _("-V")) {
           // dump version
-          cli << _("Setsmith (based on Magic Set Editor)\n");
-          cli << _("Version ") << app_version.toString() << version_suffix << ENDL;
+          // Setsmith: own version first, then the MSE version it is built on (the one set files carry)
+          cli << _("Setsmith ") << setsmith_version << _("\n");
+          cli << _("Based on Magic Set Editor ") << app_version.toString() << ENDL;
           cli.flush();
           return EXIT_SUCCESS;
         } else if (arg == _("--cli")) {

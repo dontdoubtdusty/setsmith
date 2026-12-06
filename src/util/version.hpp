@@ -48,6 +48,8 @@ private:
 /// The version number of MSE
 extern const Version app_version;
 extern const Char* version_suffix;
+/// Setsmith: Setsmith's own version ("0.1.0"); app_version stays MSE's for file compatibility
+extern const Char* setsmith_version;
 
 /// Which version of MSE are the files we write out compatible with?
 /** When no files are changed the file version is not incremented

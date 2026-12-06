@@ -49,7 +49,7 @@ void AboutWindow::draw(DC& dc) {
   // version
   dc.SetTextForeground(theme::accent());
   dc.SetFont(theme::font(10, true));
-  dc.DrawText(_("Version ") + app_version.toString(), x, y);
+  dc.DrawText(_("Version ") + String(setsmith_version), x, y); // Setsmith: own version, MSE's is in the credit below
   dc.SetFont(theme::font(9));
   y += 28;
   // license

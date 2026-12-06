@@ -1,6 +1,6 @@
 # Setsmith: working notes for Claude
 
-Setsmith is its own card editor, built on Magic Set Editor 2 (credited in the About box and README). The exe is `build/setsmith.exe`, and settings live in `%APPDATA%\Setsmith`. It is based on haganbmj/MagicSetEditor2 2.5.6 (Unofficial) and lives on branch `main` of github.com/dontdoubtdusty/setsmith (remote `origin`); `upstream` is haganbmj/MagicSetEditor2, kept for pulling fixes.
+Setsmith is its own card editor, built on Magic Set Editor 2 (credited in the About box and README). Its own version is `SETSMITH_VERSION` in `CMakeLists.txt` (root `claude/versioning.md` rules); never change the `project()` version, which is MSE's 2.5.6 and is written into set files. The exe is `build/setsmith.exe`, and settings live in `%APPDATA%\Setsmith`. It is based on haganbmj/MagicSetEditor2 2.5.6 (Unofficial) and lives on branch `main` of github.com/dontdoubtdusty/setsmith (remote `origin`); `upstream` is haganbmj/MagicSetEditor2, kept for pulling fixes.
 - `ROADMAP.md` is the plan and the decisions record (with the why behind each decision). Read it first.
 - `claude/` holds the working docs: the file map, session log, QA plan and the task board.
 

@@ -13,3 +13,5 @@
 // version number for .rc file
 #define MSE_VERSION_RESOURCE @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
 #define MSE_VERSION_STRING "@PROJECT_VERSION_MAJOR@.@PROJECT_VERSION_MINOR@.@PROJECT_VERSION_PATCH@"
+// Setsmith: Setsmith's own version, shown in the About box and by --version
+#define SETSMITH_VERSION_STRING "@SETSMITH_VERSION@"

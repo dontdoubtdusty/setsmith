@@ -2,6 +2,11 @@
 
 Newest first. Keep each entry short: what changed, what was verified, what's next.
 
+## 2026-12-05 (own version)
+
+- Setsmith has its own version, 0.1.0 (`SETSMITH_VERSION` in `CMakeLists.txt`, `setsmith_version` in `util/version.*`), shown in the About box ("Version 0.1.0") and by `--version` ("Setsmith 0.1.0", then "Based on Magic Set Editor 2.5.6"). MSE's 2.5.6 stays the `project()` version because set files carry it. Asked for from Dusty's Imaginarium, whose scan now reads it.
+- Verified: `tools\check.ps1` ALL CHECKS PASSED twice (no render changes); `setsmith.com --version` prints the two lines. The About box itself was not looked at.
+
 ## 2026-11-29 (task board)
 
 - Jello board (a .NET server) replaced by the read-only board page from the shared kit `../claude/kit/board/`: `Board.bat` rebuilds `claude/board.html` (git-ignored) and opens it. `tools/JelloBoard` and `Jello Board.bat` deleted. Cards unchanged.

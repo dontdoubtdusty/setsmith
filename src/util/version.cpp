@@ -52,6 +52,8 @@ template <> void GetDefaultMember::handle(const Version& v) {
 
 // NOTE: Don't use leading zeroes, they mean octal
 const Version app_version  = 10000 * MSE_VERSION_MAJOR + 100 * MSE_VERSION_MINOR + MSE_VERSION_PATCH;
+// Setsmith: its own version, from SETSMITH_VERSION in CMakeLists.txt
+const Char* setsmith_version = _(SETSMITH_VERSION_STRING);
 
 #if defined UNOFFICIAL_BUILD
 const Char* version_suffix = _(" (Setsmith)");
