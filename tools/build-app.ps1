@@ -11,13 +11,15 @@
   Settings live in %APPDATA%\Setsmith, so a new copy never touches them.
 #>
 param(
-  [string]$Msys = "D:\msys64"
+  [string]$Msys = "D:\msys64",
+  # Build Setsmith.bat passes this, so the folder is written in the bat too (Dusty's Imaginarium reads it there).
+  [string]$App
 )
 
 $ErrorActionPreference = "Stop"
 $repo  = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $build = Join-Path $repo "build"
-$app   = Join-Path (Split-Path $repo -Parent) "Setsmith App"
+if (-not $App) { $App = Join-Path (Split-Path $repo -Parent) "Setsmith App" }
 
 # 1. Template data
 "== template data"
