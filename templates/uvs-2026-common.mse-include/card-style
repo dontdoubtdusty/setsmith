@@ -38,18 +38,17 @@ card style:
 		z index: 2
 		visible: { is_char() }
 		mask: { common + "mask-white.png" }
-	# The text box, tinted by card type; clicking it changes the type.
-	# Characters have no text box (their shading is the "character shade" field), so the type is
-	# changed by clicking the printed type in the footer. A full-card field here would sit above the
-	# art and swallow every click, so the art could never be loaded.
+	# Setsmith: the card type is changed by clicking the printed type in the footer, on every card.
+	# It used to be the text box itself, but the name and rules text sit on top of that box and take
+	# its clicks, so the type could not be changed. The box is drawn by the "type box" extra field.
 	card type:
-		left: { bleed_x + (if is_char() then 300 else 22) }
-		top: { bleed_y + (if is_char() then 967 else 648) }
-		width: { if is_char() then 408 else 700 }
-		height: { if is_char() then 24 else 297 }
+		left: { bleed_x + 300 }
+		top: { bleed_y + 967 }
+		width: 408
+		height: 24
 		z index: 1
 		render style: image
-		image: { common + (if is_char() then "blank" else "box-" + card.card_type) + ".png" }
+		image: { common + "blank.png" }
 
 	############################# Name and keyword line
 	name:
@@ -320,6 +319,13 @@ extra card field:
 
 extra card field:
 	type: choice
+	name: type box
+	script: card.card_type
+	editable: false
+	save value: false
+
+extra card field:
+	type: choice
 	name: name banner
 	script: card.card_type
 	editable: false
@@ -440,6 +446,16 @@ extra card field:
 	save value: false
 
 extra card style:
+	# Non-characters: the text box, tinted by card type. Not editable, so clicks reach the text on it.
+	type box:
+		left: { bleed_x + 22 }
+		top: { bleed_y + 648 }
+		width: 700
+		height: 297
+		z index: 1
+		render style: image
+		visible: { not is_char() }
+		image: { common + "box-" + card.card_type + ".png" }
 	# Characters: a light scrim over the bottom left of the art. Not editable, so clicks reach the art.
 	character shade:
 		left: 0

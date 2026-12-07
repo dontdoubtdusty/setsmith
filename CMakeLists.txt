@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.13)
 project(setsmith VERSION 2.5.6)
 # Setsmith: Setsmith's own version (major.minor.patch, bumped per the root versioning rules). The project VERSION
 # above stays MSE's 2.5.6: it is written into set files and checked when old files are read.
-set(SETSMITH_VERSION 0.1.0)
+set(SETSMITH_VERSION 0.1.1)
 add_definitions(-DUNOFFICIAL_BUILD)
 
 set(CMAKE_CXX_STANDARD 17)
