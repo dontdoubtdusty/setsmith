@@ -3,5 +3,10 @@
 ## 0.1.1 (2026-12-07)
 - UniVersus: click the card type printed at the bottom of any card to change it. Before, only Characters could be changed this way.
 
+## 0.1.0 (2026-12-05)
+- A new home screen shows your sets as picture tiles, and the dark, full-screen editor opens faster.
+- UniVersus cards of every main type, including full-art Characters, with the official resource symbols and print sizes for bleed and MakePlayingCards.
+- New Magic frames (saga, double-faced, adventure, borderless, etched foil), set symbols uploaded as pictures, and rules text that stays clear of the power and toughness box.
+
 ## Earlier versions
-- Setsmith before its own version numbers: the slim Magic and UniVersus card editor, the dashboard and the dark editor.
+- Built on Magic Set Editor 2.5.6, cut down to Magic and UniVersus cards.
