@@ -169,7 +169,6 @@ void cycle_sort(const String& spec, Bag& input, Bag& ret) {
 /// Sort a string, keeping the characters in the original order
 /** Removed used characters from input! */
 void mixed_sort(const String& spec, Bag& input, Bag& ret) {
-  size_t j = 0;
   for (wxUniCharRef c : input) {
     if (spec.find(c) != String::npos) {
       ret += c;
@@ -181,7 +180,6 @@ void mixed_sort(const String& spec, Bag& input, Bag& ret) {
 /// Sort a string, find a compound item
 /** Removed used characters from input! */
 void compound_sort(const String& spec, Bag& input, Bag& ret) {
-  size_t j=0;
   for (size_t i=0 ; i < input.size() ; ++i) {
     // match?
     if (i+spec.size() <= input.size() && std::equal(spec.begin(), spec.end(), input.begin()+i)) {

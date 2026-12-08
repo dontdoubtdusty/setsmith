@@ -429,7 +429,6 @@ struct KeywordMatch {
  */
 void keyword_matches(const String& untagged_str, const Keyword& keyword, vector<KeywordMatch>& out) {
   Regex::Results match;
-  size_t i = 0;
   String::const_iterator it = untagged_str.begin();
   while (keyword.match_re.matches(match, it, untagged_str.end())) {
     size_t pos = match[0].first - untagged_str.begin();
