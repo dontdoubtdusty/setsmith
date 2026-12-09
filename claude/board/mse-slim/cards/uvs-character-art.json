@@ -3,7 +3,7 @@
     "checklist":  [],
     "columnId":  "test",
     "createdAt":  1794528000000,
-    "description":  "Character shading moved to a non-editable field so the art box is clickable; card type is now the footer type text on Characters. Renders verified; not yet clicked in the GUI.",
+    "description":  "Character shading moved to a non-editable field so the art box is clickable; card type is now the footer type text on every card (0.1.1; clicking it was checked in the GUI on 2026-12-07). Left: make a new card a Character from the footer and load art.",
     "order":  31000,
     "priority":  "High",
     "tags":  [ "UVS" ],

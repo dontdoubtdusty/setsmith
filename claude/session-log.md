@@ -2,6 +2,15 @@
 
 Newest first. Keep each entry short: what changed, what was verified, what's next.
 
+## 2026-12-07 to 08 (0.1.1, Build bat, first checkup)
+
+- **0.1.1 (5cf82856):** on UVS non-Characters the card type was the text box, under the name and rules text, so a new card's type could not be changed. The type is now the printed footer type on every card; the box is the non-editable `type box` field. Renders byte-identical; GUI click opens the type menu.
+- **CHANGELOG.md** back-filled from this log (0.1.0, Earlier versions).
+- **`Build Setsmith.bat`** (`tools/build-app.ps1`): template data, Release build, copy to `..\Setsmith App`, Desktop and Start menu shortcuts. Ran it; the shortcut starts 0.1.1. Dusty's Imaginarium cannot read a C++ build from the bat, so its overrides got `"exe": "Setsmith App/setsmith.exe"`; its scan now plays the installed copy.
+- **First checkup** (`claude/checkup.md`, new `tools/bench.ps1`): 58 warnings to 54 (four unused variables), check.ps1 ALL CHECKS PASSED. Top finding: 17 of the 35 DLLs copied are unused (15 MB).
+- **Gotcha:** `sed -i` rewrote CRLF line endings of whole files; use Edit for source.
+- **Next:** owner picks from the checkup list; hand-test loading art on a full-art Character; Phase 3 zip for other PCs.
+
 ## 2026-12-05 (own version)
 
 - Setsmith has its own version, 0.1.0 (`SETSMITH_VERSION` in `CMakeLists.txt`, `setsmith_version` in `util/version.*`), shown in the About box ("Version 0.1.0") and by `--version` ("Setsmith 0.1.0", then "Based on Magic Set Editor 2.5.6"). MSE's 2.5.6 stays the `project()` version because set files carry it. Asked for from Dusty's Imaginarium, whose scan now reads it.
