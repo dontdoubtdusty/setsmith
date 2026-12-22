@@ -91,6 +91,7 @@ public:
       line_height_line_max,                   ///< Maximum line height
       paragraph_height;                       ///< Fixed height of paragraphs
   Direction direction;                        ///< In what direction is text layed out?
+  bool hyphenate;                             ///< Setsmith: draw a hyphen where a word too long for a line is split?
   // information from text rendering
   TextLayoutP layout;
   

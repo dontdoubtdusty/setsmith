@@ -19,6 +19,7 @@ struct TextViewer::Line {
   double         top;         ///< y position of (the top of) this line
   double         line_height; ///< The height of this line in pixels
   LineBreak      break_after; ///< Is there a saparator after this line?
+  bool           hyphen;      ///< Setsmith: does this line end inside a word, with a hyphen drawn after it?
   optional<Alignment> alignment; ///< Alignment of this line
   bool           justifying;  ///< Is the text justified? Only true when *really* justifying.
   double         margin_left; ///< Left margin
@@ -26,7 +27,7 @@ struct TextViewer::Line {
   
   Line()
     : start(0), end_or_soft(0), top(0), line_height(0)
-    , break_after(LineBreak::NO), justifying(false)
+    , break_after(LineBreak::NO), hyphen(false), justifying(false)
   {}
   
   /// The position (just beyond) the bottom of this line
@@ -450,6 +451,11 @@ void TextViewer::prepareLines(RotatedDC& dc, const String& text, TextStyle& styl
     lines[0].top         -= h;
   }
 
+  // Setsmith: tell the text where a split word needs its hyphen
+  vector<size_t> hyphens;
+  FOR_EACH(l, lines) if (l.hyphen) hyphens.push_back(l.end());
+  elements.setHyphens(hyphens);
+
   // make layout available to scripts
   style.layout = extractLayoutInfo();
 }
@@ -583,6 +589,19 @@ RealSize TextViewer::fitLineWidth(Line& line, RotatedDC& dc, const TextStyle& st
   return line_size;
 }
 
+// Setsmith: how many characters of a too long word stay on this line, with a hyphen after them.
+// The word starts at word_start and character i is the first that does not fit in the given width.
+// At least 3 letters stay on each side of the hyphen. Returns 0 if there is no such place.
+static size_t hyphenAt(const vector<CharInfo>& chars, size_t word_start, size_t i, const vector<double>& positions, double width) {
+  size_t word_end = i;
+  while (word_end < chars.size() && chars[word_end].break_after == LineBreak::MAYBE) ++word_end;
+  for (size_t keep = i - word_start ; keep >= 3 ; --keep) {
+    double hyphen = chars[word_start + keep - 1].hyphen_width;
+    if (hyphen > 0 && word_end - (word_start + keep) >= 3 && positions[keep - 1] + hyphen <= width) return keep;
+  }
+  return 0;
+}
+
 bool TextViewer::prepareLinesAtScale(RotatedDC& dc, const vector<CharInfo>& chars, const TextStyle& style, bool stop_if_too_long, vector<Line>& lines) const {
   // Try to layout the text at the current scale
   lines.clear();
@@ -653,11 +672,21 @@ bool TextViewer::prepareLinesAtScale(RotatedDC& dc, const vector<CharInfo>& char
           if (stop_if_too_long) {
             return false; // just give up
           } else {
+            // Setsmith: go back to where the word can be split with a hyphen that still fits
+            if (style.hyphenate) {
+              if (size_t keep = hyphenAt(chars, word_start, i, positions_word, max_width - line_size.width)) {
+                i = word_start + keep - 1;
+                positions_word.resize(keep);
+                word_size.width = positions_word.back();
+                word_end_or_soft = min(word_end_or_soft, i + 1);
+                line.hyphen = true;
+              }
+            }
             // force a word break
             break_now = true;
             accept_word = true;
             hide_breaker = false;
-            word_too_long = true;
+            word_too_long = !line.hyphen;
             line.break_after = LineBreak::SOFT;
           }
         } else {
@@ -725,6 +754,7 @@ bool TextViewer::prepareLinesAtScale(RotatedDC& dc, const vector<CharInfo>& char
         line.alignment = elements.paragraphs[i_para].alignment;
       }
       line.break_after = LineBreak::NO;
+      line.hyphen = false;
       // reset line_size
       line_size = fitLineWidth(line, dc, style);
       line.positions.push_back(line_size.width); // start position

@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # Gets Setsmith ready to make cards on Linux (Claude cloud sessions; Ubuntu 24.04, run as root).
-# Builds the exe, the template data and Linux copies of the PowerShell tools, all in the git-ignored build/.
-# The Windows scripts stay the source: they are copied and adjusted here, never edited. Finished steps are skipped.
+# Works in a copy of the repo at /opt/setsmith (SETSMITH_APP), outside the session's clone, so a cloud environment's
+# setup script can prepare it once and later sessions start from the saved result (tools/linux/README.md).
+# Builds the exe, the template data and Linux copies of the PowerShell tools there.
+# The Windows scripts stay the source: they are copied and adjusted here, never edited. Finished steps are skipped, and after
+# a code change only the changed files are compiled.
 # Usage: tools/linux/setup.sh   then   tools/linux/card.sh -Game magic -CardFile card.txt [-Art art.png]
 set -euo pipefail
 
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+CLONE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+REPO="${SETSMITH_APP:-/opt/setsmith}"
 HERE="$REPO/tools/linux"
 WORK="$REPO/build/linux"
 PACK="$WORK/pack"
@@ -16,13 +20,22 @@ PACK_COMMIT=c5941f6
 PWSH_VERSION=7.2.24
 export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 POWERSHELL_TELEMETRY_OPTOUT=1
 mkdir -p "$WORK"
+rm -f "$WORK/ready"
+
+# Runs one step and prints how long it took.
+step() { local t=$SECONDS; "$1"; echo "  $1: $((SECONDS - t)) s"; }
+
+# Copies the clone over the work copy. Compares contents, so unchanged files keep their date and are not compiled again.
+copy_repo() {
+  rsync -rlpc --delete --exclude=/build --exclude=/.git --exclude=/cards --exclude=/out "$CLONE/" "$REPO/"
+}
 
 # Libraries, fonts tool, virtual display and image tools.
 install_packages() {
-  dpkg -s libwxgtk3.2-dev libboost-regex-dev libhunspell-dev libgdiplus xvfb python3-pil fontconfig ninja-build cmake g++ >/dev/null 2>&1 && return
+  dpkg -s rsync libwxgtk3.2-dev libboost-regex-dev libhunspell-dev libgdiplus xvfb python3-pil fontconfig ninja-build cmake g++ >/dev/null 2>&1 && return
   apt-get update -qq
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libwxgtk3.2-dev libboost-regex-dev libhunspell-dev \
-    pkg-config libgdiplus xvfb python3-pil fontconfig ninja-build cmake g++ >/dev/null
+    rsync pkg-config libgdiplus xvfb python3-pil fontconfig ninja-build cmake g++ >/dev/null
 }
 
 # PowerShell, with its Linux image support switched on.
@@ -57,10 +70,14 @@ fetch_pack() {
   git -C "$PACK" checkout -q "$PACK_COMMIT"
   # libgdiplus ignores the transparency of RGB and palette PNGs, which turns the frames black.
   python3 "$HERE/rgba.py" "$PACK/data/magic-modules.mse-include"
-  mkdir -p ~/.fonts/setsmith
-  find "$PACK/fonts" "$REPO/templates/fonts" -iname '*.[to]tf' -exec cp {} ~/.fonts/setsmith/ \; 2>/dev/null || true
-  fc-cache -f
   touch "$PACK/.ready"
+}
+
+# Installs the card fonts for this user.
+install_fonts() {
+  mkdir -p ~/.fonts/setsmith
+  find "$PACK/fonts" "$REPO/templates/fonts" -iname '*.[to]tf' -exec cp -u {} ~/.fonts/setsmith/ \; 2>/dev/null || true
+  fc-cache
 }
 
 # Copies the PowerShell tools and builds the template data with them.
@@ -77,11 +94,14 @@ build_data() {
   mkdir -p ~/.setsmith; ln -sfn "$REPO/build/data" ~/.setsmith/data
 }
 
-install_packages
+step install_packages
+step copy_repo
 # The compile and the downloads do not depend on each other.
-build_exe & exe=$!
-install_pwsh
-fetch_pack
-build_data
+step build_exe & exe=$!
+step install_pwsh
+step fetch_pack
+step install_fonts
+step build_data
 wait $exe
-echo "Setsmith is ready: tools/linux/card.sh"
+touch "$WORK/ready"
+echo "Setsmith is ready in $SECONDS s: tools/linux/card.sh"

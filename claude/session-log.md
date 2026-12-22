@@ -2,6 +2,13 @@
 
 Newest first. Keep each entry short: what changed, what was verified, what's next.
 
+## 2026-12-22 (0.1.2: cloud card setup, 1500 px, hyphens; on the PC)
+
+- **Cloud setup:** `tools/linux/setup.sh` now prepares `/opt/setsmith` (copy of the repo by content, so only changed files recompile) and prints seconds per step; `card.sh` runs it if needed and saves to `cards/`, to be committed. How to save the setup in the environment: `tools/linux/README.md`.
+- **0.1.2:** `hyphenate` text setting, used by the UVS name; Magic cards at 1500 px.
+- **Verified on Windows:** `check.ps1`, all 20 older renders identical, new `hyphen-test`. The Linux scripts had only a syntax check and a run of `adapt.py`: not yet run on Linux.
+- **Next:** first cloud session: run setup twice and note the times, make one card and push it. Not done, owner left them out for now: a `-Cutout` option, a Linux render test. Still open: default set symbol.
+
 ## 2026-12-22 (UVS Bonzu cards, second cloud session)
 
 - **Cards:** Bonzu Pippinpaddleopsicopolis III as a UVS Character, three arts in one set (portrait; pointing, raw; pointing, 3D breakout with a `cutout` layer). The set and PNGs were sent to the owner in chat, not committed. No code changed. Not a conversion: the Magic card's rules text was not saved anywhere this session could read.

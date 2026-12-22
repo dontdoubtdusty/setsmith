@@ -58,6 +58,8 @@ card style:
 		height: 158
 		z index: 6
 		alignment: bottom left
+		# A word too long for one line is split with a hyphen (Setsmith only).
+		hyphenate: true
 		line height soft: 0.78
 		font:
 			name: Figtree Black

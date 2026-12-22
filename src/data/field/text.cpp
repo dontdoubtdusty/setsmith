@@ -67,6 +67,7 @@ TextStyle::TextStyle(const TextFieldP& field)
   , line_height_line_max(0.0)
   , paragraph_height(-1)
   , direction(LEFT_TO_RIGHT)
+  , hyphenate(false)
   , layout(dummy_layout())
 {}
 
@@ -167,6 +168,7 @@ IMPLEMENT_REFLECTION(TextStyle) {
   REFLECT(line_height_line_max);
   REFLECT(paragraph_height);
   REFLECT(direction);
+  REFLECT(hyphenate);
   reflect_layout(handler, layout);
 }
 

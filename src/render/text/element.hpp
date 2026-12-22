@@ -37,6 +37,7 @@ struct CharInfo {
   RealSize  size;             ///< Size of this character
   LineBreak break_after : 16; ///< How/when to break after it?
   bool      soft : 1;         ///< Is this a 'soft' character? soft characters are ignored for alignment
+  double    hyphen_width = 0; ///< Setsmith: width of a hyphen drawn after this character, 0 if a word can't be split here
   
   explicit CharInfo()
     : break_after(LineBreak::NO), soft(true)
@@ -61,6 +62,8 @@ public:
   virtual void draw(RotatedDC& dc, double scale, const RealRect& rect, const double* xs, DrawWhat what, size_t start, size_t end) const = 0;
   /// Get information on all characters in the range [start...end) and store them in out
   virtual void getCharInfo(RotatedDC& dc, double scale, vector<CharInfo>& out) const = 0;
+  /// Setsmith: draw a hyphen after the text that ends at each of these positions (split words)
+  virtual void setHyphens(const vector<size_t>&) {}
   /// Return the minimum scale factor allowed (starts at 1)
   virtual double minScale() const = 0;
   /// Return the steps the scale factor should take
@@ -81,7 +84,9 @@ public:
   void getCharInfo(RotatedDC& dc, double scale, vector<CharInfo>& out) const override;
   double minScale() const override;
   double scaleStep() const override;
+  void setHyphens(const vector<size_t>& ends) override { hyphens = ends; }
 private:
+  vector<size_t> hyphens; ///< Setsmith: see setHyphens
   String    content;  ///< Text to show
   FontP     font;
   DrawWhat  draw_as;
@@ -117,6 +122,7 @@ public:
   void getCharInfo(RotatedDC& dc, double scale, vector<CharInfo>& out) const override;
   double minScale() const override;
   double scaleStep() const override;
+  void setHyphens(const vector<size_t>& ends) override { for (auto& e : children) e->setHyphens(ends); }
 
   /// Children of this element
   /** They must be in order of positions and not overlap, i.e.

@@ -31,6 +31,8 @@ void FontTextElement::draw(RotatedDC& dc, double scale, const RealRect& rect, co
   if (!text.empty() && text.GetChar(text.size() - 1) == _('\n')) {
     text = text.substr(0, text.size() - 1); // don't draw last \n
   }
+  // Setsmith: a word split over two lines; drawn as one string so the outline runs around the hyphen too
+  if (find(hyphens.begin(), hyphens.end(), end) != hyphens.end()) text += _('-');
   // draw, split into runs where a kerned pair starts so each run lands on its own x position
   dc.SetFont(*font, scale);
   bool italic = font->flags & FONT_ITALIC;
@@ -51,6 +53,7 @@ void FontTextElement::getCharInfo(RotatedDC& dc, double scale, vector<CharInfo>&
   size_t line_start = start; // start of the current line
   bool italic = font->flags & FONT_ITALIC;
   double period_width = dc.GetTextExtent(_(".")).width;
+  double hyphen_width = dc.GetTextExtent(_("-")).width;
   for (size_t i = start ; i < end ; ++i) {
     Char c = content.GetChar(i - this->start);
     if (c == _('\n')) {
@@ -70,6 +73,8 @@ void FontTextElement::getCharInfo(RotatedDC& dc, double scale, vector<CharInfo>&
                        c == _(' ') ? LineBreak::SPACE : LineBreak::MAYBE,
                        draw_as == DRAW_ACTIVE // from <soft> tag
                    ));
+      // Setsmith: a word can only be split with a hyphen between two letters
+      if (i + 1 < end && wxIsalpha(c) && wxIsalpha(content.GetChar(i + 1 - this->start))) out.back().hyphen_width = hyphen_width;
       prev_width = s.width;
     }
   }

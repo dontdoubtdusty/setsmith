@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 (2026-12-22)
+- UniVersus: a name with a word too long for one line is now split with a hyphen.
+- Magic card pictures made with /card are twice as wide (1500 pixels), so thin lines in the art stay clean.
+
 ## 0.1.1 (2026-12-07)
 - UniVersus: click the card type printed at the bottom of any card to change it. Before, only Characters could be changed this way.
 

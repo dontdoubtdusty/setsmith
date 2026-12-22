@@ -181,7 +181,8 @@ $renderCards = @($parts.cards | ForEach-Object { if ([object]::ReferenceEquals($
 $full = (@($parts.head) + @($renderCards | ForEach-Object { $_ }) + @($parts.tail)) -join "`n"
 [IO.File]::WriteAllText((Join-Path $renderDir "set"), $full + "`n", $utf8)
 $outDir = Join-Path $work "out"
-$zoom = if ($Game -eq "magic") { "2" } else { "1" }
+# Magic layouts are 375 units wide: zoom 4 is 1500 px, which keeps thin lines in the art whole.
+$zoom = if ($Game -eq "magic") { "4" } else { "1" }
 # Windows PowerShell 5.1 does not escape quotes for native programs, hence the \".
 $template = Join-Path $outDir '{if card.notes == \"setsmith-render-target\" then \"card\" else \"skip\"}.png'
 $oldPath = $env:PATH

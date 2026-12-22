@@ -10,6 +10,7 @@
      - tools/frames-test.mse-set: saga, DFC, adventure, borderless, etched foil and station (with alias) Magic frames; Setsmith's own accepted output.
      - tools/uvs-test.mse-set: UniVersus cards; hashes of Setsmith's own accepted output
        (regenerate them on purpose when the UVS frame changes, and say so in the commit).
+     - tools/hyphen-test.mse-set: a UniVersus name with a word too long for one line, split with a hyphen.
   3. Launches the GUI for a few seconds outside MSYS2 and fails if it prints any error.
   Exits 0 only if all three pass.
 
@@ -45,7 +46,7 @@ $env:PATH = "C:\Windows\system32;C:\Windows"
 $out = Join-Path ([IO.Path]::GetTempPath()) ("mse-slim-check-" + [guid]::NewGuid().ToString("N").Substring(0,8))
 New-Item -ItemType Directory $out | Out-Null
 # Each test set has a <name>.reference.txt with the expected image hashes.
-foreach ($test in "slim-test", "frames-test", "uvs-test") {
+foreach ($test in "slim-test", "frames-test", "uvs-test", "hyphen-test") {
   Push-Location $build
   $msgs = & .\setsmith.com --export-images (Join-Path $PSScriptRoot "$test.mse-set") (Join-Path $out "$test - {card.name}.png") 2>&1
   Pop-Location
