@@ -20,6 +20,7 @@ The places where Setsmith differs from upstream. Use `git diff upstream/master..
 | `tools/install-uvs-fonts.ps1` | Installs `templates/fonts` for the current Windows user (no admin) |
 | `tools/uvs-study/make_digits.py` | Builds `num-d/c/rim-*.png` from the official FT01 digits (run from the repo root; needs `study/`) |
 | `tools/uvs-study/` | UVS study scripts (MSYS2 Python + Pillow/numpy, run from the repo root): card text scrape, per-set median frames, official badge cuts, statistics. Output goes to git-ignored `study/`; findings in `claude/uvs-study.md` |
+| `tools/linux/` | Card making on Linux for cloud sessions: `setup.sh` (packages, build, pinned M15 pack, template data), `card.sh` (runs `card.ps1`), `adapt.py` (Linux edits to copies of the PowerShell tools), `rgba.py` (PNG fix), `compat.cmake` (Windows type names) |
 | `tools/card.ps1`, `.claude/skills/card/SKILL.md` | `/card` skill: adds or replaces one card in `Documents\Setsmith Cards\Claude Magic/UVS.mse-set` and renders its PNG (uses `setsmith.com --export-images --zoom`) |
 
 ## UniVersus template (fork only, spec: `claude/uvs-template.md`)

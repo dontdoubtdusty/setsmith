@@ -2,6 +2,12 @@
 
 Newest first. Keep each entry short: what changed, what was verified, what's next.
 
+## 2026-12-22 (cards on Linux, from a cloud session)
+
+- **`tools/linux/`**: `setup.sh` builds Setsmith and the template data on Linux from a fresh clone in about 2 minutes; `card.sh` runs `card.ps1`. Nothing in `src/` or the Windows scripts changed. The pack is pinned to its June 2025 commit: the July 2026 and later versions no longer match the patches in `make-slim-data.ps1`.
+- **Verified:** fresh clone to finished Magic card (Bonzu Pippinpaddleopsicopolis III) and UVS card. Not run: `check.ps1` (Windows only), so the Linux renders are not compared with the reference hashes.
+- **Next:** settle the web-only (library) version with the owner on the PC; a Linux render test.
+
 ## 2026-12-07 to 08 (0.1.1, Build bat, first checkup)
 
 - **0.1.1 (5cf82856):** on UVS non-Characters the card type was the text box, under the name and rules text, so a new card's type could not be changed. The type is now the printed footer type on every card; the box is the non-editable `type box` field. Renders byte-identical; GUI click opens the type menu.

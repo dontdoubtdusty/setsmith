@@ -96,7 +96,9 @@ Run in PowerShell from the Setsmith repo root:
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\card.ps1 -Game <magic|uvs> -CardFile "<card file>" [-Art "<image path>"] [-Art2 "<back face image>"]
 ```
 
-It adds the card to `<Documents>\Setsmith Cards\Claude Magic.mse-set` or `Claude UVS.mse-set` (made on first use, with the previous copy kept as `.bak`), and saves the PNG in the `Claude Magic` / `Claude UVS` folder next to it. It prints `png:` and `set:` lines. If it prints `setsmith printed:` messages, a field value is probably wrong: fix the card file and run again. If `build\setsmith.com` is missing, run `tools\check.ps1` first.
+**On Linux (a cloud session):** run `tools/linux/setup.sh` once (about 2 minutes, git-ignored output), then `tools/linux/card.sh` with the same options. The user's own sets are on their PC, so cards go into `out/Cloud Magic.mse-set` or `out/Cloud UVS.mse-set` unless `-Set` is given; send the user the PNG and the set file. A new set has no set symbol (it shows a placeholder box) until one is added to the set.
+
+On Windows it adds the card to `<Documents>\Setsmith Cards\Claude Magic.mse-set` or `Claude UVS.mse-set` (made on first use, with the previous copy kept as `.bak`), and saves the PNG in the `Claude Magic` / `Claude UVS` folder next to it. It prints `png:` and `set:` lines. If it prints `setsmith printed:` messages, a field value is probably wrong: fix the card file and run again. If `build\setsmith.com` is missing, run `tools\check.ps1` first.
 
 ## 4. Check the image, then report
 
