@@ -2,6 +2,13 @@
 
 Newest first. Keep each entry short: what changed, what was verified, what's next.
 
+## 2026-12-22 (UVS Bonzu cards, second cloud session)
+
+- **Cards:** Bonzu Pippinpaddleopsicopolis III as a UVS Character, three arts in one set (portrait; pointing, raw; pointing, 3D breakout with a `cutout` layer). The set and PNGs were sent to the owner in chat, not committed. No code changed. Not a conversion: the Magic card's rules text was not saved anywhere this session could read.
+- **Verified:** `tools/linux/setup.sh` and `card.sh` worked from a fresh clone (1 min 54 s, then about 2 s a card); all three renders looked at.
+- **Findings:** names wrap only at spaces, so a word past about 15 letters splits anywhere (worked around with "Pippinpaddle- opsicopolis"). `card.ps1` has no option for `cutout`; it was added to the set file by hand and rendered with `--export-images`. A redo with `card.ps1` drops the `cutout` line. The study scans are not in the repo, so a cloud session cannot compare with real cards.
+- **Next:** owner adds the cards to the PC's `Claude UVS` set; the ideas are on the board card "/card away from the PC".
+
 ## 2026-12-22 (cards on Linux, from a cloud session)
 
 - **`tools/linux/`**: `setup.sh` builds Setsmith and the template data on Linux from a fresh clone in about 2 minutes; `card.sh` runs `card.ps1`. Nothing in `src/` or the Windows scripts changed. The pack is pinned to its June 2025 commit: the July 2026 and later versions no longer match the patches in `make-slim-data.ps1`.
