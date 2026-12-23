@@ -12,7 +12,7 @@ The places where Setsmith differs from upstream. Use `git diff upstream/master..
 | `tools/make-m15-hd.ps1` | Builds the 744 x 1039 M15 frames, crowns, P/T boxes and blend masks from the pack's layer kit (run by `make-slim-data.ps1`) |
 | `tools/slim-test.mse-set`, `slim-test.reference.txt` | Seven test cards and their render hashes |
 | `tools/frames-test.mse-set`, `frames-test.reference.txt` | Saga, DFC, adventure, borderless and etched foil test cards and their render hashes |
-| `Board.bat`, `claude/board/` | Read-only task board: one JSON file per card, page rebuilt by the shared kit (`../claude/kit/board/`). |
+| `Board.bat`, `claude/board.md` | Task board, one Markdown file (format `../claude/kit/board/README.md`); the bat opens it. |
 | `tools/make-icon.ps1` | Generates the Setsmith app icon (`resource/icon/app.ico`) |
 | `tools/uvs-test.mse-set`, `uvs-test.reference.txt` | UniVersus test cards (generated art) and their render hashes |
 | `tools/make-uvs-assets.ps1` | Draws the UVS frame PNGs except the stat digits (boxes, shields, labels, icons, Character theme panels) into `templates/` |
@@ -20,7 +20,9 @@ The places where Setsmith differs from upstream. Use `git diff upstream/master..
 | `tools/install-uvs-fonts.ps1` | Installs `templates/fonts` for the current Windows user (no admin) |
 | `tools/uvs-study/make_digits.py` | Builds `num-d/c/rim-*.png` from the official FT01 digits (run from the repo root; needs `study/`) |
 | `tools/uvs-study/` | UVS study scripts (MSYS2 Python + Pillow/numpy, run from the repo root): card text scrape, per-set median frames, official badge cuts, statistics. Output goes to git-ignored `study/`; findings in `claude/uvs-study.md` |
-| `tools/linux/` | Card making on Linux for cloud sessions: `setup.sh` (packages, build, pinned M15 pack, template data), `card.sh` (runs `card.ps1`), `adapt.py` (Linux edits to copies of the PowerShell tools), `rgba.py` (PNG fix), `compat.cmake` (Windows type names) |
+| `claude/uvs-research.md` | UVS rules engine, gameplay, publisher design thinking, current state of the game (2026-12), and notes for a future UVS client of our own |
+| `cards/` | Cards made in cloud sessions (sets and PNGs, public) |
+| `tools/linux/` | Card making on Linux for cloud sessions: `README.md` (saving the setup), `setup.sh` (packages, build, pinned M15 pack, template data, in `/opt/setsmith`), `card.sh` (runs `card.ps1`), `adapt.py` (Linux edits to copies of the PowerShell tools), `rgba.py` (PNG fix), `compat.cmake` (Windows type names) |
 | `tools/card.ps1`, `.claude/skills/card/SKILL.md` | `/card` skill: adds or replaces one card in `Documents\Setsmith Cards\Claude Magic/UVS.mse-set` and renders its PNG (uses `setsmith.com --export-images --zoom`) |
 
 ## UniVersus template (fork only, spec: `claude/uvs-template.md`)

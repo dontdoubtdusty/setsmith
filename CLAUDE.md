@@ -15,7 +15,7 @@ Build and test. Run from the repo root in PowerShell.
 | Installed copy + Desktop and Start menu shortcuts | `Build Setsmith.bat` (data, build, copy to `..\Setsmith App`; `tools\build-app.ps1`). Run after meaningful changes |
 | Speed bench (start-up and export times, avg/p90/worst, memory) | `powershell -NoProfile -ExecutionPolicy Bypass -File tools\bench.ps1` (after `check.ps1`; results in `claude/checkup.md`) |
 | Make cards on Linux (cloud sessions) | `tools/linux/setup.sh` once (about 2 minutes), then `tools/linux/card.sh` with the same options as `card.ps1` |
-| Task board (read-only page) | `Board.bat` (needs Node; kit `../claude/kit/board/`) |
+| Task board | `claude/board.md` (`Board.bat` opens it; format `../claude/kit/board/README.md`) |
 
 - **Toolchain:** MSYS2 UCRT64 at `D:\msys64` (GCC, CMake, Ninja, wxWidgets 3.2, Boost.Regex, Hunspell). `check.ps1` drives it through `D:\msys64\usr\bin\bash.exe`, so you don't need to open an MSYS2 shell.
 - **Reconfigure after adding or removing sources.** CMake finds sources with `file(GLOB)`, and `check.ps1` reconfigures every run.
@@ -48,7 +48,7 @@ Build and test. Run from the repo root in PowerShell.
 - **After changes:** give a short summary of what changed and what was verified.
 - **Wrap-up at the end of a session:**
   - Add a dated entry to `claude/session-log.md`.
-  - Update the board cards and `claude/file-map.md` if files moved.
+  - Update `claude/board.md` and `claude/file-map.md` if files moved.
   - Update `ROADMAP.md`.
 - **"Instructions:" convention:** a user message starting with "Instructions:" is a standing rule. Add it to this file.
 
