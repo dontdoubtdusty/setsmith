@@ -5,6 +5,9 @@ Newest first. Keep each entry short: what changed, what was verified, what's nex
 ## 2026-12-23 (0.1.3 and 0.1.4: new icon and logo)
 
 - **Icon:** three fanned cards (teal, coral, white with a gold diamond) as Windows 95-style pixel art; set files get a page with a folded corner and the same cards. The pixels are text in `tools/icon-pixels.txt`, turned into `.ico` files by `tools/make-icon.ps1`. The owner turned down four Gemini pictures as "too AI". The logo (`resource/about.png`, home screen and About) is the icon plus the name in unsmoothed Tahoma Bold, written by the same script (0.1.4). The editor's header band still draws the old gold diamond in code (`header_bar.cpp`).
+- **Verified:** `check.ps1` passed for both versions, all renders identical; the home screen and About window were photographed; installed with `build-app.ps1`.
+- **Card design research:** rules, wording and balance of UVS and Magic cards, for a better `/card`. The report and notes are on the PC, outside the repo. Six round 1 practice cards were made in `Setsmith Cards\Practice`. Known mistakes in `uvs-study.md` section 5 and `uvs-research.md` (Battra Arrives) are not corrected yet; they are part of the plan below.
+- **Next:** two separate sessions. The UI redesign (`study/ui-redesign/brief.md`, already open, includes the header diamond), and the eight approved `/card` improvements, speed fix first (`study/card-skill/plan.md`, board card "Better /card").
 
 ## 2026-12-22 (0.1.2: cloud card setup, 1500 px, hyphens; on the PC)
 
