@@ -2,6 +2,13 @@
 
 Newest first. Keep each entry short: what changed, what was verified, what's next.
 
+## 2026-12-24 (Dotburg mini set: a test of /card)
+
+- **Made:** nine Magic cards and a Citizen token about the town of Dotburg, in their own set (`<Documents>\Setsmith Cards\Dotburg\Dotburg test.mse-set`, PNGs and `Contact sheet.png` next to it). No art, placeholder set symbol. No code changed, so no version bump.
+- **Verified:** every PNG and the contact sheet looked at; the checker had no warnings. Not playtested.
+- **Found:** four-chapter Sagas lose chapter IV without a warning, a new `-Set` file is titled "Claude Magic", and collector numbers go stale as cards are added. About 4 seconds a card. All on the board under Ideas ("/card on a whole set").
+- **Next:** the owner judges the cards and decides whether the `/card` ideas get built.
+
 ## 2026-12-23 (0.3.2: command-line runs do not save settings)
 
 - **Change:** the owner decided command-line runs save no settings (`MSE::OnExit` in `src/main.cpp`). `SETSMITH_TEST_SAVE` turns saving on for `settings-test.ps1` only.

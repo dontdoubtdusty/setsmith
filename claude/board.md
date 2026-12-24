@@ -12,6 +12,7 @@
 - **Playtest with the crew** [Playtest]: Not playtested by the personas yet (2026-12-09). It's an editor, so the ones that fit: Lost Larry, Chaos Chick, Contrast Connie, Jimmy Reddit (`claude/kit/playtest/` at the root, "playtest as <persona>"); reports to `claude/playtests/`.
 
 ## Ideas
+- **/card on a whole set** [Feature]: From the Dotburg test (2026-12-23), not approved yet. (1) Four-chapter Sagas silently lose chapter IV and say "Sacrifice after III": the guide needs `chapter textboxes: four`, `snap chapter to box: 1,2,3,4,` and `alternate reminder`, and the checker could warn. (2) A new `-Set` file is always titled "Claude Magic" with code CLD: take the title from the file name. (3) Collector numbers go stale as cards are added: a way to draw the whole set again at the end. (4) A contact sheet and several card files in one run.
 - **Remove the leftover symbol editor data** [Cleanup]: src/data/action/symbol*.cpp and part of the Symbol data model were only used by the editor. Keep what renders old .mse-symbol files.
 - **Trim magic-modules** [Data]: Optional: drop the frame modules M15 never uses, to shrink the data further. Must keep the render test identical.
 - **Merge upstream fixes** [Maintenance]: Occasionally merge haganbmj's master into slim. The Setsmith: comment markers help resolve conflicts.
