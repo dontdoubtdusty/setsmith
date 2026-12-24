@@ -2,6 +2,15 @@
 
 Newest first. Keep each entry short: what changed, what was verified, what's next.
 
+## 2026-12-24 (0.3.3: Sagas with the right chapters)
+
+- **Fixed:** `/card` Sagas with one, two or four chapters get the right boxes, numerals and "Sacrifice after" numeral by themselves (`Add-SagaStyling` in `tools/card.ps1`; why there: `ROADMAP.md`, decisions). With `snap chapter to box` in the card file, the numeral also counts chapters that share a box. The guide's Saga row says so.
+- **Two chapters:** the same cause gave an empty box III and "after III". They do need `snap chapter to box: 1,2,0,`: the 0 hides the III, which the template otherwise draws in the second box.
+- **Verified:** `card-test.ps1` OK (29 tests, 7 new). Run on the old `card.ps1`, the two-chapter, four-chapter and kept-styling checks fail (the shared-box check was added later and only run on the new code). `check.ps1` passed with all 21 renders identical. PNGs of one, two, three, four and shared chapters read line by line; three chapters is byte for byte the same as before.
+- **Watch out:** do not run `card-test.ps1` while `check.ps1` builds: they share `build/`, and one test group failed that way (passed alone).
+- **Not checked:** Linux. `card.sh` runs a copy of the same `card.ps1` and both `adapt.py` edits still fit, but it was not run; an existing cloud copy needs `setup.sh` again.
+- **Left as is:** a card file with five or more chapter texts still loses the extra ones without a warning (the frame has four boxes). Sagas typed in the editor still need the Style tab.
+
 ## 2026-12-24 (Dotburg mini set: a test of /card)
 
 - **Made:** nine Magic cards and a Citizen token about the town of Dotburg, in their own set (`<Documents>\Setsmith Cards\Dotburg\Dotburg test.mse-set`, PNGs and `Contact sheet.png` next to it). No art, placeholder set symbol. No code changed, so no version bump.

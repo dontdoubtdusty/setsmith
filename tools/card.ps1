@@ -82,6 +82,49 @@ function Get-Field($block, [string]$key) {
 # Name in a form that can be compared: Setsmith saves a straight apostrophe as a curly one.
 function Get-PlainName($block) { return (Get-Field $block "name") -replace "[$([char]0x2018)$([char]0x2019)]", "'" }
 
+# Finds the line of a styling field ("<tab><tab>key: value") in a card block and returns its value, or "" if missing.
+function Get-Styling($block, [string]$key) {
+  $pattern = "^`t`t$($key -replace ' ', '[ _]'):\s*(.*)$"
+  foreach ($l in $block) { if ($l -match $pattern) { return $Matches[1].Trim() } }
+  return ""
+}
+
+# Highest chapter of a Saga that has text ("level N text"), on its own line or on the lines below it.
+function Get-LastChapter($block) {
+  $last = 0; $level = 0
+  foreach ($l in $block) {
+    if ($l -match "^`t(?!`t)") { $level = if ($l -match "^`tlevel[ _](\d+)[ _]text:(.*)$") { [int]$Matches[1] } else { 0 }; $text = "$($Matches[2])" } else { $text = $l }
+    if ($level -gt $last -and $text.Trim()) { $last = $level }
+  }
+  return $last
+}
+
+# Adds the styling lines a Saga needs when it does not have three chapters, because the template always assumes three.
+# Layout lines already in the card file win: then only the reminder's numeral follows them.
+function Add-SagaStyling($block) {
+  $boxes = Get-LastChapter $block
+  $snap = Get-Styling $block "snap chapter to box"
+  $add = @()
+  if ($snap) { $chapters = @($snap -split "," | Where-Object { $_.Trim() -match "^[1-9]" }).Count }
+  elseif ((Get-Styling $block "chapter textboxes") -or (Get-Styling $block "chapter divider coordinates") -or (Get-Styling $block "chapter number coordinates")) { return }
+  else {
+    $chapters = $boxes
+    if ($boxes -lt 1 -or $boxes -gt 4 -or $boxes -eq 3) { return }
+    # Box of each chapter; 0 hides the numeral of a chapter the card does not have.
+    $add += "`t`tchapter textboxes: $(('one', 'two', 'four')[[Math]::Min($boxes, 3) - 1])"
+    $add += "`t`tsnap chapter to box: $((1..[Math]::Max($boxes, 3) | ForEach-Object { if ($_ -le $boxes) { $_ } else { 0 } }) -join ','),"
+  }
+  if ($chapters -ge 1 -and $chapters -le 6 -and $chapters -ne 3 -and -not (Get-Styling $block "alternate reminder")) {
+    $add += "`t`talternate reminder: As this Saga enters and after your draw step, add a lore counter. Sacrifice after $(('I', 'II', 'III', 'IV', 'V', 'VI')[$chapters - 1])."
+  }
+  if (-not $add) { return }
+  [void]$block.RemoveAll([Predicate[string]]{ param($l) $l -match "^`thas[ _]styling:" })
+  $at = $block.FindIndex([Predicate[string]]{ param($l) $l -match "^`tstyling[ _]data:" })
+  if ($at -lt 0) { $block.Add("`tstyling data:"); $at = $block.Count - 1 }
+  $block.InsertRange($at + 1, [string[]]$add)
+  $block.Insert($at, "`thas styling: true")
+}
+
 # Shape (width / height) of the art box for this card, from the stylesheet and card type.
 function Get-ArtAspect($block, [string]$setStyle) {
   $style = Get-Field $block "stylesheet"; if (-not $style) { $style = $setStyle }
@@ -149,6 +192,11 @@ if ($Game -eq "magic" -and -not (Get-Field $block "stylesheet")) {
     }
   }
 }
+
+# Sagas get as many chapter boxes and numerals as they have chapters. Classes and Cases share the frame but not the chapters.
+$style = Get-Field $block "stylesheet"; if (-not $style) { $style = $setStyle }
+if ($Game -eq "magic" -and $style -eq "m15-saga" -and (Get-Field $block "sub type") -notmatch "\b(Class|Case)\b" -and
+    (Get-Styling $block "other options") -notmatch "\b(class|case)\b") { Add-SagaStyling $block }
 
 # 3. Find a card with the same name to replace.
 #    With -Variant N, the Nth card with that name (none yet means a new card).

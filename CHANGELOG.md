@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.3 (2026-12-24)
+- Fixed: Sagas made with /card now show the right number of chapters. A fourth chapter was left out, a two-chapter Saga had an empty third box, and the reminder text always said "Sacrifice after III".
+
 ## 0.3.2 (2026-12-23)
 - Making cards with /card or exporting from the command line no longer saves settings, so it cannot undo changes you made in an open Setsmith.
 

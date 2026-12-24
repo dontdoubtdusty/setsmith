@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Tests the /card tools: drawing one card of a set, alt arts, art kept on a redo, and the checker's warnings.
+  Tests the /card tools: drawing one card of a set, alt arts, art kept on a redo, Saga chapters, and the checker's warnings.
 
 .DESCRIPTION
   Works on small sets in a temp folder, never on the owner's sets. Takes about half a minute; needs build\setsmith.com.
@@ -21,7 +21,7 @@ $env:SETSMITH_USER_DIR = Join-Path $root "settings"
 New-Item -ItemType Directory $env:SETSMITH_USER_DIR | Out-Null
 if (Test-Path $settings) { Copy-Item $settings $env:SETSMITH_USER_DIR }
 
-# Shared by the three groups, which run at the same time.
+# Shared by the four groups, which run at the same time.
 $common = {
   param($CardScript, $dir)
   $ErrorActionPreference = "Stop"
@@ -100,6 +100,34 @@ $dfc = {
   Test-That "a redo finds a name with an apostrophe" (([regex]::Matches((Read-Set $set), "(?m)^card:")).Count -eq 1)
 }
 
+# Sagas: a card file with only its chapters must look like one with the right styling lines written by hand.
+$saga = {
+  $set = Join-Path $dir "saga.mse-set"
+  function New-Saga([int]$chapters, [string]$styling, [string]$sub = "Saga") {
+    $text = "name: Test Tale`ncasting cost: 2U`nstylesheet: m15-saga`nsuper type: Enchantment`nsub type: $sub`nrarity: rare"
+    foreach ($i in 1..$chapters) { $text += "`nlevel $i text:`n`tScry $i." }
+    return New-Card magic $set ($text + $styling)
+  }
+  $by = "`nhas styling: true`nstyling data:`n`t"
+  $reminder = "`n`talternate reminder: As this Saga enters and after your draw step, add a lore counter. Sacrifice after"
+  foreach ($c in @(2, "two", "1,2,0,", "II"), @(4, "four", "1,2,3,4,", "IV")) {
+    $auto = Get-Hash (Get-Png (New-Saga $c[0])); $text = Read-Set $set
+    $hand = Get-Hash (Get-Png (New-Saga $c[0] "${by}chapter textboxes: $($c[1])`n`tsnap chapter to box: $($c[2])$reminder $($c[3])."))
+    Test-That "a Saga with $($c[0]) chapters gets $($c[0]) boxes and Sacrifice after $($c[3])" ($auto -eq $hand -and $text -match "Sacrifice after $($c[3])\.")
+  }
+  $null = New-Saga 3
+  Test-That "a Saga with three chapters gets no extra lines" ((Read-Set $set) -notmatch "styling data")
+  $null = New-Saga 2 "${by}chapter textboxes: two"; $text = Read-Set $set
+  Test-That "a Saga's own layout is left alone" ($text -notmatch "snap chapter" -and $text -notmatch "alternate reminder")
+  $null = New-Saga 3 "${by}snap chapter to box: 1,1,2,3,"; $text = Read-Set $set
+  Test-That "chapters that share a box count in the reminder" ($text -match "Sacrifice after IV\." -and $text -notmatch "chapter textboxes")
+  $null = New-Saga 4 "${by}shrink name text: 1`n`talternate reminder: My own words."; $text = Read-Set $set
+  Test-That "a Saga keeps its other styling and its own reminder" ($text -match "shrink name text: 1" -and $text -match "My own words" -and $text -notmatch "Sacrifice after" -and
+    $text -match "chapter textboxes: four" -and ([regex]::Matches($text, "(?m)^`t(has styling|styling data):")).Count -eq 2)
+  $null = New-Saga 2 "" "Class"
+  Test-That "a Class on the Saga frame gets no Saga lines" ((Read-Set $set) -notmatch "styling data")
+}
+
 $uvs = {
   $set = Join-Path $dir "uvs.mse-set"
   $card = "card type: character`nname: Test Hero`nrule text:`n`tENHANCE {C}: Draw 1 card.`nhand size: 6`nhealth: 31`nsymbol 1: fire`nrarity: CH"
@@ -138,7 +166,7 @@ $uvs = {
 }
 
 $CardScript = (Resolve-Path $CardScript).Path
-$jobs = @(foreach ($g in @{ magic = $magic; dfc = $dfc; uvs = $uvs }.GetEnumerator()) {
+$jobs = @(foreach ($g in @{ magic = $magic; dfc = $dfc; saga = $saga; uvs = $uvs }.GetEnumerator()) {
   Start-Job -ScriptBlock ([scriptblock]::Create("$common`n$($g.Value)")) -ArgumentList $CardScript, (Join-Path $root $g.Key)
 })
 $null = Wait-Job $jobs
