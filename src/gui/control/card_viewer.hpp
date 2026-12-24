@@ -34,6 +34,9 @@ public:
   /// Invalidate and redraw (the area of) a single value viewer
   void redraw(const ValueViewer&) override;
   
+  /// Setsmith: shrink the card if needed to fit this area. A zoom chosen in the preferences still wins.
+  void setFit(const wxSize& area);
+
   /// The rotation to use
   Rotation getRotation() const override;
   
@@ -56,6 +59,8 @@ private:
   
   void onPaint(wxPaintEvent&);
   
+  wxSize fit;        ///< Area to fit the card in, (0,0) for no fitting
+  double zoom() const;
   Bitmap buffer;     ///< Off-screen buffer we draw to
   bool   up_to_date; ///< Is the buffer up to date?
   

@@ -1,15 +1,16 @@
 //+----------------------------------------------------------------------------+
-//| Description:  Setsmith - flat line icons drawn in code                     |
+//| Description:  Setsmith - pixel icons drawn in code                         |
 //| License:      GNU General Public License 2 or later (see file COPYING)     |
 //+----------------------------------------------------------------------------+
 
 #pragma once
 
-// Setsmith: toolbar, tab and menu icons are drawn as vector lines (Stage 5 of the new look, 2026-11-22),
-// so they stay sharp at any size and can be recolored (gold tab, dim when disabled).
+// Setsmith: toolbar and menu icons are 16 x 16 pixel art in the colors of the app icon (2026-12-23).
+// They are only ever enlarged by whole steps, so the pixels stay square.
 // Names match the old PNGs in resource/tool; a name without a drawing falls back to the PNG.
 
 #include <util/prec.hpp>
 
-/// Draw the named icon at size x size pixels in one color. Returns an invalid image for unknown names.
-wxImage draw_icon(const String& name, int size, const wxColour& colour);
+/// Draw the named icon in the middle of size x size pixels. Returns an invalid image for unknown names.
+/** Disabled icons are a grey silhouette. */
+wxImage draw_icon(const String& name, int size, bool enabled = true);

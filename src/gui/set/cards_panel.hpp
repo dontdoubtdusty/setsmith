@@ -15,7 +15,7 @@ class wxSplitterWindow;
 class FilteredImageCardList;
 class DataEditor;
 class TextCtrl;
-class HoverButton;
+class WindowBox;
 class FindInfo;
 class FilterCtrl;
 
@@ -28,6 +28,7 @@ public:
   ~CardsPanel();
   
   void onChangeSet() override;
+  void onAction(const Action&, bool undone) override;
   
   // --------------------------------------------------- : UI
   
@@ -79,20 +80,18 @@ public:
 
 private:
   // --------------------------------------------------- : Controls
-  wxSizer*          s_left;
+  WindowBox*        card_box;  ///< Setsmith: the window around the card
+  WindowBox*        list_box;
+  WindowBox*        notes_box;
   wxSplitterWindow* splitter;
   DataEditor*       editor;
   FilteredImageCardList* card_list;
-  wxPanel*          nodes_panel;
   TextCtrl*         notes;
-  HoverButton*      collapse_notes;
   FilterCtrl*       filter;
   String            filter_value; // value of filter, need separate variable because the control is destroyed
-  bool              notes_below_editor;
   
-  /// Move the notes panel below the editor or below the card list
-  void updateNotesPosition();
-  // before Layout, call updateNotesPosition.
+  /// Show the card's name and the number of cards in the title bars
+  void updateTitles();
   // NOTE: docs say this function returns void, but the code says bool
   bool Layout() override;
   

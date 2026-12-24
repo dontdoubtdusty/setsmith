@@ -1,5 +1,5 @@
 //+----------------------------------------------------------------------------+
-//| Description:  Setsmith - a toolbar with pill-shaped buttons                |
+//| Description:  Setsmith - a toolbar with beveled buttons                |
 //| License:      GNU General Public License 2 or later (see file COPYING)     |
 //+----------------------------------------------------------------------------+
 
@@ -8,8 +8,8 @@
 #include <util/prec.hpp>
 #include <wx/toolbar.h>
 
-/// Setsmith: the native toolbar, but each button gets a dark pill on hover and a gold one when checked.
-/** On Windows the toolbar asks its owner to help draw each button (custom draw); we paint the pill
+/// Setsmith: the native toolbar, but each button rises under the mouse and sinks when checked.
+/** On Windows the toolbar asks its owner to help draw each button (custom draw); we paint the bevel
  *  and let Windows draw the icon and label on top, so dropdowns, tooltips and controls keep working.
  */
 class ThemedToolBar : public wxToolBar {

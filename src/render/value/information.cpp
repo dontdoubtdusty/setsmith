@@ -18,9 +18,9 @@ IMPLEMENT_VALUE_VIEWER(Info);
 void InfoValueViewer::draw(RotatedDC& dc) {
   dc.SetPen(*wxTRANSPARENT_PEN);
   if (nativeLook()) {
-    dc.SetTextForeground(theme::colour(wxSYS_COLOUR_WINDOWTEXT));
+    dc.SetTextForeground(theme::accent_text());
     dc.SetBrush(theme::colour(wxSYS_COLOUR_APPWORKSPACE));
-    dc.SetFont(wxFont(16, wxFONTFAMILY_SWISS, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL, false, _("Arial")));
+    dc.SetFont(wxFont(13, wxFONTFAMILY_SWISS, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD, false, _("Tahoma"))); // Setsmith: like a title bar
   } else {
     dc.SetTextForeground(style().font.color);
     dc.SetBrush(style().background_color);

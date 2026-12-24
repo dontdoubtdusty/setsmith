@@ -1,5 +1,5 @@
 //+----------------------------------------------------------------------------+
-//| Description:  Setsmith - the editor's header band and status strip        |
+//| Description:  Setsmith - the editor's title bar, menus, tools and tabs     |
 //| License:      GNU General Public License 2 or later (see file COPYING)     |
 //+----------------------------------------------------------------------------+
 
@@ -9,14 +9,12 @@
 #include <climits>
 
 class ThemedToolBar;
-class wxGraphicsContext;
 
 // ----------------------------------------------------------------------------- : HeaderBar
 
-/// Setsmith: the band across the top of the set window, in the dashboard's style (Stage 5, 2026-11-22).
-/** Logo, the panel tabs as pills, the toolbar, and window buttons (full screen, and minimize and
- *  close while full screen, when there is no title bar). The toolbar moves to a second row when
- *  the window is too narrow for one.
+/// Setsmith: the top of the set window, like a program on an old PC (2026-12-23).
+/** From top to bottom: a title bar and a menu row (full screen only; as a window, Windows shows those),
+ *  the toolbar, and the panel tabs.
  *  Tab clicks are sent to the parent as tool events with the tab's id; the full screen button sends
  *  ID_WINDOW_FULLSCREEN.
  */
@@ -35,25 +33,22 @@ public:
 private:
   DECLARE_EVENT_TABLE();
 
-  struct Tab { int id; String label, icon, help; wxRect rect; };
-  enum { BTN_FULLSCREEN = -1, BTN_MINIMIZE = -2, BTN_CLOSE = -3, BTN_MENU = -4 };
+  struct Tab { int id; String label, help; };
+  // Menus use BTN_MENU - their position in the menu bar
+  enum { BTN_FULLSCREEN = -1, BTN_MINIMIZE = -2, BTN_CLOSE = -3, BTN_MENU = -100 };
   struct Hit { int id; wxRect rect; };
 
   ThemedToolBar* toolbar;
+  wxIcon logo;
   vector<Tab> tabs;
   vector<Hit> hits;
   int selected = INT_MIN, hover = INT_MIN, pressed = INT_MIN;
   bool fullscreen = false;
-  bool two_rows = false;
   bool arranging = false;
   int last_width = -1;
-  int row_height;
 
-  int logoLeft() const;      ///< x where the logo starts
-  int logoWidth() const;     ///< width of the diamond and the name
-  void showMenu();           ///< the menu bar's menus as a popup (full screen)
-  int tabsRight() const;     ///< x where the tabs end
-  int buttonsLeft() const;   ///< x where the window buttons start
+  int titleHeight() const;   ///< title bar and menu row, 0 when Windows shows them
+  void showMenu(int index, const wxRect& below);
   int hitAt(const wxPoint& p) const;
 
   void onPaint(wxPaintEvent&);
@@ -67,14 +62,15 @@ private:
 
 // ----------------------------------------------------------------------------- : StatusStrip
 
-/// Setsmith: a dark status line at the bottom of the set window (the native status bar can't be colored).
+/// Setsmith: the status bar of the set window: which card is selected, and help for the thing under the mouse
 class StatusStrip : public wxWindow {
 public:
   StatusStrip(wxWindow* parent);
   void setText(const String& text);
+  void setCard(const String& text);
 
 private:
   DECLARE_EVENT_TABLE();
-  String text;
+  String text, card;
   void onPaint(wxPaintEvent&);
 };

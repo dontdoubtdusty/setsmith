@@ -117,8 +117,8 @@ protected:
   /// Get the image of an item, by default no image is used
   /** Overrides a function from wxListCtrl */
   int OnGetItemImage(long pos) const override;
-  /// Get the color for an item
-  wxListItemAttr* OnGetItemAttr(long pos) const override;
+  bool rowColour(long pos, wxColour& out) const override;
+  bool isManaColumn(long col) const override;
   
   // --------------------------------------------------- : Data
 private:
@@ -126,7 +126,6 @@ private:
   vector<FieldP> column_fields; ///< The field to use for each column (by column index)
   FieldP alternate_sort_field;  ///< Second field to sort by, if the column doesn't suffice
   
-  mutable wxListItemAttr item_attr; // for OnGetItemAttr
   
 public:
   /// Open a dialog for selecting columns to be shown

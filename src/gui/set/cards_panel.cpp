@@ -12,7 +12,7 @@
 #include <gui/control/card_editor.hpp>
 #include <gui/control/text_ctrl.hpp>
 #include <gui/control/filter_ctrl.hpp>
-#include <gui/about_window.hpp> // for HoverButton
+#include <gui/control/window_box.hpp>
 #include <gui/util.hpp>
 #include <data/set.hpp>
 #include <data/game.hpp>
@@ -25,68 +25,49 @@
 #include <util/window_id.hpp>
 #include <wx/splitter.h>
 #include <wx/dcbuffer.h>
-#include <wx/graphics.h>
 #include <gui/theme.hpp>
 
 // ----------------------------------------------------------------------------- : CardsPanel
 
-// Setsmith: the stage behind the card, a dark backdrop with a soft glow and a shadow under the card
-// (Stage 5, 2026-11-22). Only the panel's own background; the card and the list draw themselves.
-static void paint_stage(wxWindow* panel, wxWindow* card) {
-  wxAutoBufferedPaintDC dc(panel);
-  wxSize cs = panel->GetClientSize();
-  unique_ptr<wxGraphicsContext> gc(wxGraphicsContext::Create(dc));
-  if (!gc) return;
-  gc->SetPen(*wxTRANSPARENT_PEN);
-  gc->SetBrush(wxBrush(theme::backdrop()));
-  gc->DrawRectangle(0, 0, cs.x, cs.y);
-  wxRect r = card->GetRect();
-  double cx = r.x + r.width / 2.0, cy = r.y + r.height * 0.45;
-  gc->SetBrush(gc->CreateRadialGradientBrush(cx, cy, cx, cy, r.height * 0.9, wxColour(0x3c, 0x5a, 0xa0, 46), wxColour(0x3c, 0x5a, 0xa0, 0)));
-  gc->DrawRectangle(0, 0, cs.x, cs.y);
-  gc->SetBrush(gc->CreateRadialGradientBrush(cx, r.y, cx, r.y, r.width * 0.9, wxColour(0xe0, 0xb0, 0x3a, 26), wxColour(0xe0, 0xb0, 0x3a, 0)));
-  gc->DrawRectangle(0, 0, cs.x, cs.y);
-  for (int i = 1; i <= 8; ++i) {
-    gc->SetBrush(wxBrush(wxColour(0, 0, 0, (unsigned char)(34 - i * 4))));
-    gc->DrawRoundedRectangle(r.x - i, r.y - i + 6, r.width + 2 * i, r.height + 2 * i, 12 + i);
+// Setsmith: the splitter's bar is invisible, it is just the gap between two windows on the desktop
+class DesktopSplitter : public wxSplitterWindow {
+public:
+  DesktopSplitter(wxWindow* parent) : wxSplitterWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxTAB_TRAVERSAL | wxSP_NOBORDER) {}
+protected:
+  void DrawSash(wxDC& dc) override {
+    wxSize cs = GetClientSize();
+    theme::draw_desktop(dc, wxRect(0, GetSashPosition(), cs.x, GetSashSize()));
   }
-}
+};
 
 CardsPanel::CardsPanel(Window* parent, int id)
   : SetWindowPanel(parent, id)
 {
   // init controls
-  editor      = new CardEditor(this, ID_EDITOR);
-  splitter    = new wxSplitterWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxTAB_TRAVERSAL);
-  card_list   = new FilteredImageCardList(splitter, ID_CARD_LIST);
-  nodes_panel = new wxPanel(splitter, wxID_ANY);
-  notes       = new TextCtrl(nodes_panel, ID_NOTES, true);
-  collapse_notes = new HoverButton(nodes_panel, ID_COLLAPSE_NOTES, _("btn_collapse"), Color(), false);
-  collapse_notes->SetExtraStyle(wxWS_EX_PROCESS_UI_UPDATES);
+  card_box    = new WindowBox(this, String(), false, true);
+  editor      = new CardEditor(card_box, ID_EDITOR, wxNO_BORDER);
+  card_box->setChild(editor);
+  splitter    = new DesktopSplitter(this);
+  list_box    = new WindowBox(splitter, String());
+  card_list   = new FilteredImageCardList(list_box, ID_CARD_LIST, wxNO_BORDER);
+  list_box->setChild(card_list);
+  notes_box   = new WindowBox(splitter, _("Card notes"), true, false, ID_COLLAPSE_NOTES);
+  notes       = new TextCtrl(notes_box, ID_NOTES, true, wxNO_BORDER);
+  notes_box->setChild(notes);
   filter    = nullptr;
   editor->next_in_tab_order = card_list;
-  // init sizer for notes panel
-  wxSizer* sn = new wxBoxSizer(wxVERTICAL);
-    wxSizer* sc = new wxBoxSizer(wxHORIZONTAL);
-    sc->Add(new wxStaticText(nodes_panel, wxID_ANY, _LABEL_("card notes")), 1, wxEXPAND | wxLEFT, 2);
-    sc->Add(collapse_notes, 0, wxALIGN_CENTER | wxRIGHT, 2);
-  sn->Add(sc, 0, wxEXPAND, 2);
-  sn->Add(notes, 1, wxEXPAND | wxTOP, 2);
-  nodes_panel->SetSizer(sn);
-  // init splitter
-  splitter->SetMinimumPaneSize(15);
+  // init splitter; a collapsed notes window still shows its title bar
+  splitter->SetMinimumPaneSize(notes_box->frameSize().y);
   splitter->SetSashGravity(1.0);
-  splitter->SplitHorizontally(card_list, nodes_panel, -40);
-  notes_below_editor = false;
-  // init sizer
-  wxSizer* s = new wxBoxSizer(wxHORIZONTAL);
-    s_left = new wxBoxSizer(wxVERTICAL);
-    s_left->Add(editor, 0, wxALL, 22);
-  s->Add(s_left,   0, wxEXPAND | wxRIGHT, 2);
+  splitter->SplitHorizontally(list_box, notes_box, -FromDIP(180));
   SetBackgroundStyle(wxBG_STYLE_PAINT);
-  Bind(wxEVT_PAINT, [this](wxPaintEvent&) { paint_stage(this, editor); });
-  s->Add(splitter, 1, wxEXPAND);
-  s->SetSizeHints(this);
+  Bind(wxEVT_PAINT, [this](wxPaintEvent&) {
+    wxAutoBufferedPaintDC dc(this);
+    theme::draw_desktop(dc, wxRect(wxPoint(0, 0), GetClientSize()));
+  });
+  // Layout() places the windows; the sizer only holds the smallest useful size
+  wxSizer* s = new wxBoxSizer(wxVERTICAL);
+  s->Add(FromDIP(760), FromDIP(420));
   SetSizer(s);
   
   // init menus
@@ -125,31 +106,32 @@ CardsPanel::CardsPanel(Window* parent, int id)
   toolAddCard = nullptr;
 }
 
-void CardsPanel::updateNotesPosition() {
-  wxSize editor_size = editor->GetBestSize();
-  int room_below_editor = GetSize().y - editor_size.y;
-  bool should_be_below = room_below_editor > 100;
-  // move?
-  if (should_be_below && !notes_below_editor) {
-    notes_below_editor = true;
-    // move the notes_panel to below the editor, it gets this as its parent
-    splitter->Unsplit(nodes_panel);
-    nodes_panel->Reparent(this);
-    s_left->Add(nodes_panel, 1, wxEXPAND | wxTOP, 2);
-    collapse_notes->Hide();
-    nodes_panel->Show();
-  } else if (!should_be_below && notes_below_editor) {
-    notes_below_editor = false;
-    // move the notes_panel back to below the card list
-    s_left->Detach(nodes_panel);
-    nodes_panel->Reparent(splitter);
-    collapse_notes->Show();
-    splitter->SplitHorizontally(card_list, nodes_panel, -80);
-  }
-}
+// Setsmith: the card as large as the window allows, the list and the notes beside it
 bool CardsPanel::Layout() {
-  updateNotesPosition();
-  return SetWindowPanel::Layout();
+  wxSize cs = GetClientSize();
+  int pad = FromDIP(14), shadow = FromDIP(8);
+  if (cs.x < 4 * pad || cs.y < 4 * pad) return false;
+  int height = cs.y - 2 * pad + shadow;
+  wxSize frame = card_box->frameSize();
+  editor->setFit(wxSize(cs.x * 45 / 100 - frame.x, height - frame.y));
+  wxSize card = editor->GetBestSize();
+  int width = card.x + frame.x;
+  card_box->SetSize(pad, pad, width, min(height, card.y + frame.y));
+  card_box->Layout();
+  int left = pad + width + pad - shadow;
+  splitter->SetSize(left, pad, cs.x - left - pad + shadow, height);
+  return true;
+}
+
+void CardsPanel::updateTitles() {
+  if (!set) return;
+  CardP card = card_list->getCard();
+  card_box->setTitle(card ? card->identification() : String());
+  list_box->setTitle(String::Format(_("Cards (%d)"), (int)set->cards.size()));
+}
+
+void CardsPanel::onAction(const Action&, bool undone) {
+  updateTitles();
 }
 
 /*void removeInsertSymbolMenu() {
@@ -292,12 +274,6 @@ void CardsPanel::onUpdateUI(wxUpdateUIEvent& ev) {
       }
       break;
     }
-    case ID_COLLAPSE_NOTES: {
-      bool collapse = notes->GetSize().y > 0;
-      collapse_notes->loadBitmaps(collapse ? _("btn_collapse") : _("btn_expand"));
-      collapse_notes->SetHelpText(collapse ? _HELP_("collapse notes") : _HELP_("expand notes"));
-      break;
-    }
 #if 0 //ifdef __WXGTK__ //crashes on GTK
     case ID_INSERT_SYMBOL: ev.Enable(false); break;
 #else
@@ -363,12 +339,12 @@ void CardsPanel::onCommand(int id) {
       break;
     }
     case ID_COLLAPSE_NOTES: {
-      bool collapse = notes->GetSize().y > 0;
+      bool collapse = notes->GetSize().y > FromDIP(20);
       if (collapse) {
-        splitter->SetSashPosition(-1);
+        splitter->SetSashPosition(-splitter->GetMinimumPaneSize());
         card_list->SetFocus();
       } else {
-        splitter->SetSashPosition(-150);
+        splitter->SetSashPosition(-FromDIP(180));
         notes->SetFocus();
       }
       break;
@@ -512,8 +488,8 @@ void CardsPanel::selectCard(const CardP& card) {
   card_list->setCard(card);
   editor->setCard(card);
   notes->setValue(card ? &card->notes : nullptr);
+  updateTitles();
   Layout();
-  updateNotesPosition();
 }
 
 void CardsPanel::selectFirstCard() {

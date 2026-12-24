@@ -309,10 +309,10 @@ wxToolBarToolBase* add_tool(wxToolBar* toolbar, int id, const char* resource, co
     // Note: the bitmap must match the toolbar bitmap size, otherwise disabled and normal bitmap look different
     // if the size doesn't match, we center the image
     auto size = toolbar->GetToolBitmapSize();
-    // Setsmith: a drawn icon at the toolbar's own size, with a dim copy for the disabled state
-    Image drawn = draw_icon(resource, size.GetWidth(), theme::text());
+    // Setsmith: a drawn icon at the toolbar's own size, with a grey copy for the disabled state
+    Image drawn = draw_icon(resource, size.GetWidth());
     if (drawn.Ok()) {
-      Image disabled = draw_icon(resource, size.GetWidth(), wxColour(0x4c, 0x53, 0x64));
+      Image disabled = draw_icon(resource, size.GetWidth(), false);
       return toolbar->AddTool(id, label, drawn, disabled, kind, tooltip, help);
     }
     Image bitmap = load_resource_tool_image(resource);
@@ -401,7 +401,7 @@ wxIcon load_resource_icon(const String& name) {
 
 wxImage load_resource_tool_image(const String& name) {
   // Setsmith: drawn icons first (menus use 16 px), the old PNGs only for names without a drawing
-  wxImage drawn = draw_icon(name, 16, theme::text());
+  wxImage drawn = draw_icon(name, 16);
   if (drawn.Ok()) return drawn;
   return load_resource_image(_("tool/") + name);
 }

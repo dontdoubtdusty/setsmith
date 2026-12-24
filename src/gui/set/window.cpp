@@ -46,8 +46,8 @@ SetWindow::SetWindow(Window* parent, const SetP& set)
 {
   SetIcon(load_resource_icon(_("app")));
 
-  // Setsmith: any gap between panels is erased dark, never white (the old paint-only style left it unpainted)
-  SetBackgroundColour(theme::backdrop());
+  // Setsmith: any gap between panels is erased in the desktop color, never white
+  SetBackgroundColour(theme::desktop());
 
   // initialize menu bar
   auto menuBar = new wxMenuBar();
@@ -101,8 +101,8 @@ SetWindow::SetWindow(Window* parent, const SetP& set)
   
   SetMenuBar(menuBar);
   
-  // Setsmith: a header band (logo, tab pills, toolbar) and a dark status strip replace the native
-  // toolbar, tab bar and status bar, which Windows won't color (Stage 5, 2026-11-22).
+  // Setsmith: our own title bar, menu row, toolbar, tabs and status bar, so they look the same in full screen
+  // and on every Windows (old PC look, 2026-12-23).
   header = new HeaderBar(this);
   status = new StatusStrip(this);
   SetStatusText(_HELP_("welcome"));
@@ -123,7 +123,7 @@ SetWindow::SetWindow(Window* parent, const SetP& set)
   add_tool(tb, ID_EDIT_REDO, "redo", {}, _TOOLTIP_1_("redo", {}), _HELP_("redo"));
   tb->Realize();
 
-  // sizer: header, the panels, status strip
+  // sizer: header, the panels, status bar
   wxSizer* s = new wxBoxSizer(wxVERTICAL);
   s->Add(header, 0, wxEXPAND);
   SetSizer(s);
@@ -250,8 +250,10 @@ bool SetWindow::Show(bool show) {
 }
 
 void SetWindow::setFullscreen(bool on) {
-  ShowFullScreen(on, theme::fullscreen_style());
+  theme::show_fullscreen(this, on);
   header->setFullscreen(on);
+  SendSizeEvent(); // the menu bar and header changed height, so everything below moves
+  Refresh();
   GetMenuBar()->Check(ID_WINDOW_FULLSCREEN, on);
 }
 
@@ -315,12 +317,22 @@ void SetWindow::onAction(const Action& action, bool undone) {
       }
     }
   }
+  TYPE_CASE_(action, AddCardAction)      { updateCardStatus(); }
+  TYPE_CASE_(action, ReorderCardsAction) { updateCardStatus(); }
 /*  TYPE_CASE_(action, DisplayChangeAction) {
     // The style changed, maybe also the size of card viewers
     if (current_panel) current_panel->Layout();
     fixMinWindowSize();
   }
 */
+}
+
+// Setsmith: "Card 4 of 16" in the status bar
+void SetWindow::updateCardStatus() {
+  if (!status || !set || !current_panel) return;
+  auto it = std::find(set->cards.begin(), set->cards.end(), panels.front()->selectedCard());
+  status->setCard(it == set->cards.end() ? String()
+    : String::Format(_("Card %d of %d"), (int)(it - set->cards.begin()) + 1, (int)set->cards.size()));
 }
 
 void SetWindow::updateTitle() {
@@ -333,6 +345,7 @@ void SetWindow::updateTitle() {
     set->short_name = identification;
     SetTitle(_TITLE_1_("%s - magic set editor",identification));
   }
+  if (header) header->Refresh(false); // it shows the title in full screen
 }
 
 void SetWindow::fixMinWindowSize() {
@@ -363,6 +376,7 @@ void SetWindow::onCardSelect(CardSelectEvent& ev) {
   FOR_EACH(p, panels) {
     p->selectCard(ev.getCard());
   }
+  updateCardStatus();
 }
 void SetWindow::onCardActivate(CardSelectEvent& ev) {
   selectPanel(ID_WINDOW_CARDS);

@@ -22,9 +22,10 @@ AboutWindow::AboutWindow(Window* parent)
   // Setsmith: the logo is pixel art, shown at exactly double size so the pixels stay sharp
   if (logo.Ok()) logo = Bitmap(logo.ConvertToImage().Scale(logo.GetWidth() * 2, logo.GetHeight() * 2, wxIMAGE_QUALITY_NEAREST));
   // init controls
-  wxControl* ok_button = new HoverButton(this, wxID_OK, _("btn_ok"));
+  wxButton* ok_button = new wxButton(this, wxID_OK, _("OK"), wxDefaultPosition, wxSize(90, 30));
   wxSize bs = ok_button->GetSize(), ws = GetClientSize();
-  ok_button->Move(ws.GetWidth() - bs.GetWidth() - 10,  ws.GetHeight() - bs.GetHeight() - 10); // align bottom right
+  ok_button->Move(ws.GetWidth() - bs.GetWidth() - 12,  ws.GetHeight() - bs.GetHeight() - 12); // align bottom right
+  ok_button->SetDefault();
 }
 
 bool AboutWindow::Layout() {
@@ -45,11 +46,12 @@ void AboutWindow::draw(DC& dc) {
   dc.SetPen  (*wxTRANSPARENT_PEN);
   dc.SetBrush(theme::panel());
   dc.DrawRectangle(0, 0, ws.GetWidth(), ws.GetHeight());
-  // draw logo
+  // draw logo, on a strip of desktop so the white letters show
+  theme::draw_desktop(dc, wxRect(0, 0, ws.GetWidth(), 100));
   dc.DrawBitmap(logo,  (ws.GetWidth() -  logo.GetWidth()) / 2, 14);
-  int x = 34, y = 110;
+  int x = 34, y = 116;
   // version
-  dc.SetTextForeground(theme::accent());
+  dc.SetTextForeground(theme::title());
   dc.SetFont(theme::font(10, true));
   dc.DrawText(_("Version ") + String(setsmith_version), x, y); // Setsmith: own version, MSE's is in the credit below
   dc.SetFont(theme::font(9));

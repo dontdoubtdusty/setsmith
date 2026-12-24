@@ -2,6 +2,14 @@
 
 Newest first. Keep each entry short: what changed, what was verified, what's next.
 
+## 2026-12-23 (0.3.0: Old PC look)
+
+- **New look:** the owner picked "Old PC" from four mockups (`study/ui-redesign/mockups/`). Home screen, editor, list, icons, About and dialogs redone; new `window_box.*`.
+- **Speed, old against new build, taking turns:** home 0.22 to 0.15 s (worst 0.29 to 0.23), editor 2.21 to 1.85 s (worst 2.66 to 2.33), one typed letter 66 to 67 ms (worst 71 and 71). A bigger card was tried and dropped because typing took 140 ms.
+- **Fixed:** the app goes full screen before its window is first shown, so wx restored it as hidden on leaving, and Windows stopped painting it. `theme::show_fullscreen` shows it again. The old build had this too.
+- **Verified:** `check.ps1` passed with every render identical; `card-test.ps1` 22 of 22; clicks on tabs, menus, rows and notes, windowed and small sizes, by script with screenshots. Not checked: high-DPI screens, and drag and drop.
+- **Next:** the owner tries it.
+
 ## 2026-12-23 (0.2.0: better /card)
 
 - **Speed:** `--export-images` takes `--card N`; `card.ps1` draws only the new card. A redo in a 16-card set went from 40 to 47 s to about 5 s (three runs each), and the PNG is byte-identical.

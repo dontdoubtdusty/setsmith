@@ -30,11 +30,8 @@ void ImageCardList::onRebuild() {
 }
 void ImageCardList::onBeforeChangeSet() {
   CardListBase::onBeforeChangeSet();
-  // remove all but the first two (sort asc/desc) images from image list
   wxImageList* il = GetImageList(wxIMAGE_LIST_SMALL);
-  while (il && il->GetImageCount() > 2) {
-    il->Remove(2);
-  }
+  if (il) il->RemoveAll();
   thumbnail_thread.abort(this);
   thumbnails.clear();
 }
@@ -53,7 +50,7 @@ public:
   CardThumbnailRequest(ImageCardList* parent, const LocalFileName& filename)
     : ThumbnailRequest(
       parent,
-      _("card") + parent->set->absoluteFilename() + _("-") + filename.toStringForKey(),
+      _("card36") + parent->set->absoluteFilename() + _("-") + filename.toStringForKey(),
       wxDateTime::Now())  // TODO: Find mofication time of card image
     , filename(filename)
   {}
@@ -63,8 +60,8 @@ public:
       Image image;
       if (image_load_file(image, *parent->set->openIn(filename))) {
         // two step anti aliased resampling
-        image.Rescale(36, 28); // step 1: no anti aliassing
-        return resample(image, 18, 14); // step 2: with anti aliassing
+        image.Rescale(2 * ImageCardList::IMAGE_WIDTH, 2 * ImageCardList::IMAGE_HEIGHT); // step 1: no anti aliassing
+        return resample(image, ImageCardList::IMAGE_WIDTH, ImageCardList::IMAGE_HEIGHT); // step 2: with anti aliassing
       } else {
         return Image();
       }

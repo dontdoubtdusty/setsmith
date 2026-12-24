@@ -89,15 +89,17 @@ The places where Setsmith differs from upstream. Use `git diff upstream/master..
 
 | File | Purpose |
 |---|---|
-| `src/gui/theme.*` | Blue-black palette, pill and gold-rule drawing, full screen style, dark menu bar (UAH messages), `theme::colour` (replaces `wxSystemSettings::GetColour` everywhere), UI font, `apply()` that colors a window tree. `main.cpp` calls `theme::init()` at start and `apply()` when a top level window is shown |
-| `src/gui/welcome_window.*` | The dashboard: set tiles, game filters, Folders menu, tile-picture picker, hover animation, all drawn with `wxGraphicsContext` |
+| `src/gui/theme.*` | The old PC look: palette, bevels, windows, tabs and status bars drawn with plain `wxDC`, grey menu bar (UAH messages), `theme::colour` (replaces `wxSystemSettings::GetColour` everywhere), Tahoma, `show_fullscreen`, `apply()` that colors a window tree and gives its controls the classic look. `main.cpp` calls `theme::init()` at start (only registers Figtree) and `apply()` when a top level window is shown |
+| `src/gui/welcome_window.*` | The home screen: a window of sets with game tabs, the Last opened window, the taskbar, Folders menu and picture picker, all drawn by the window itself |
 | `src/gui/set_library.*` | Finds sets (watched folders + recent) and reads a tile's data from a set without loading the game |
-| `src/gui/set/header_bar.*` | The editor's header band (diamond and name, tab pills, toolbar, full screen / minimize / close buttons, menu button in full screen) and the dark status strip |
-| `src/gui/control/themed_toolbar.*` | The header's toolbar: native toolbar with pill hover and checked states (Windows custom draw) |
-| `src/gui/icons.*` | Flat line icons drawn in code for toolbars, tabs and menus (`draw_icon`); `load_resource_tool_image` and `add_tool` use them first |
+| `src/gui/set/header_bar.*` | The top of the editor: title bar and menu row (full screen only), toolbar, tabs; and the status bar |
+| `src/gui/control/themed_toolbar.*` | The header's toolbar: native toolbar with beveled hover and checked states (Windows custom draw) |
+| `src/gui/icons.*` | 16 x 16 pixel icons drawn in code for toolbars, buttons and menus (`draw_icon`); `load_resource_tool_image` and `add_tool` use them first |
+| `src/gui/control/window_box.*` | A small window inside the editor (title bar, frame, shadow) around one control: the card, the list, the notes |
+| `src/gui/control/item_list.*` | Draws list rows and headers: stripes, color block, picture, mana symbols |
 | `resource/setsmith.manifest` | Common Controls 6 and Windows 10 compatibility; without it there are no visual styles and the dark themes do nothing |
 
-| `resource/fonts/` | Figtree (OFL), loaded at start for the UI font |
+| `resource/fonts/` | Figtree (OFL), loaded at start because UniVersus cards use it |
 | `tools/make-icon.ps1` | Writes `resource/icon/app.ico` (exe and window) and `set.ico` (set files) from `tools/icon-pixels.txt` |
 
 ## Removed on 2026-11-09 (git history has them)

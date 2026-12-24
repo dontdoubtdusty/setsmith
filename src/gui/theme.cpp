@@ -1,5 +1,5 @@
 //+----------------------------------------------------------------------------+
-//| Description:  Setsmith - the dark workshop theme                           |
+//| Description:  Setsmith - the old PC look                           |
 //| License:      GNU General Public License 2 or later (see file COPYING)     |
 //+----------------------------------------------------------------------------+
 
@@ -18,7 +18,9 @@
 #include <wx/checkbox.h>
 #include <wx/toolbar.h>
 #include <wx/statline.h>
-#include <wx/graphics.h>
+#include <wx/splitter.h>
+#include <wx/dcmemory.h>
+#include <wx/control.h>
 #include <algorithm>
 #ifdef __WXMSW__
   #include <windows.h>
@@ -30,17 +32,20 @@ namespace theme {
 
 // ----------------------------------------------------------------------------- : Palette
 
-// Setsmith: blue-black surfaces with a gold accent, matching the dashboard (2026-11-22).
-wxColour backdrop()    { return wxColour(0x0b, 0x0d, 0x14); }
-wxColour header()      { return wxColour(0x09, 0x0b, 0x11); }
-wxColour panel()       { return wxColour(0x13, 0x17, 0x22); }
-wxColour field()       { return wxColour(0x0f, 0x12, 0x1b); }
-wxColour border()      { return wxColour(0x25, 0x2b, 0x3a); }
-wxColour raised()      { return wxColour(0x1e, 0x24, 0x33); }
-wxColour text()        { return wxColour(0xe8, 0xe6, 0xe1); }
-wxColour text_dim()    { return wxColour(0x8f, 0x92, 0x99); }
-wxColour accent()      { return wxColour(0xe0, 0xb0, 0x3a); }
-wxColour accent_text() { return wxColour(0x17, 0x15, 0x0e); }
+// Setsmith: grey windows on a teal desktop, with the coral and gold of the app icon (2026-12-23).
+wxColour desktop()     { return wxColour(0x0f, 0x8f, 0x8c); }
+wxColour shadow()      { return wxColour(0x0a, 0x66, 0x64); }
+wxColour panel()       { return wxColour(0xcf, 0xcf, 0xcf); }
+wxColour field()       { return wxColour(0xff, 0xff, 0xff); }
+wxColour border()      { return wxColour(0x6a, 0x6a, 0x6a); }
+wxColour text()        { return wxColour(0x00, 0x00, 0x00); }
+wxColour text_dim()    { return wxColour(0x50, 0x50, 0x50); }
+wxColour accent()      { return wxColour(0x0c, 0x80, 0x7d); }
+wxColour accent_text() { return wxColour(0xff, 0xff, 0xff); }
+wxColour well()        { return wxColour(0x5a, 0x60, 0x70); }
+wxColour title()       { return wxColour(0xc0, 0x40, 0x38); }
+wxColour gold()        { return wxColour(0xff, 0xd2, 0x3a); }
+wxColour gold_dark()   { return wxColour(0xb0, 0x60, 0x08); }
 
 wxColour colour(wxSystemColour c) {
   // An if-chain, because several wx names are aliases of the same value.
@@ -50,84 +55,30 @@ wxColour colour(wxSystemColour c) {
   if (c == wxSYS_COLOUR_BTNFACE || c == wxSYS_COLOUR_MENU
    || c == wxSYS_COLOUR_FRAMEBK)                                    return panel();
   if (c == wxSYS_COLOUR_BTNSHADOW || c == wxSYS_COLOUR_3DLIGHT)    return border();
-  if (c == wxSYS_COLOUR_3DDKSHADOW)                                 return wxColour(0x05, 0x06, 0x0a);
-  if (c == wxSYS_COLOUR_BTNHIGHLIGHT)                               return raised();
+  if (c == wxSYS_COLOUR_3DDKSHADOW)                                 return wxColour(0x22, 0x22, 0x22);
+  if (c == wxSYS_COLOUR_BTNHIGHLIGHT)                               return *wxWHITE;
   if (c == wxSYS_COLOUR_GRAYTEXT)                                   return text_dim();
-  if (c == wxSYS_COLOUR_HIGHLIGHT || c == wxSYS_COLOUR_LISTBOXHIGHLIGHTTEXT) return accent();
-  if (c == wxSYS_COLOUR_HIGHLIGHTTEXT)                              return accent_text();
-  if (c == wxSYS_COLOUR_APPWORKSPACE)                               return backdrop();
+  if (c == wxSYS_COLOUR_HIGHLIGHT) return accent();
+  if (c == wxSYS_COLOUR_HIGHLIGHTTEXT || c == wxSYS_COLOUR_LISTBOXHIGHLIGHTTEXT)                              return accent_text();
+  if (c == wxSYS_COLOUR_APPWORKSPACE)                               return desktop();
   return wxSystemSettings::GetColour(c);
 }
 
 // ----------------------------------------------------------------------------- : Fonts
 
-static bool have_figtree = false;
-
+// Tahoma ships with every Windows; elsewhere wx picks the nearest sans-serif font.
 wxFont font(int point_size, bool bold) {
-  if (point_size <= 0) point_size = 9;
-  if (!have_figtree) {
-    wxFont f = wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT);
-    f.SetPointSize(point_size);
-    if (bold) f.SetWeight(wxFONTWEIGHT_BOLD);
-    return f;
-  }
-  wxFontInfo info(point_size);
-  info.FaceName(_("Figtree"));
+  wxFontInfo info(point_size > 0 ? point_size : 9);
+  info.Family(wxFONTFAMILY_SWISS).FaceName(_("Tahoma"));
   if (bold) info.Bold();
   return wxFont(info);
 }
-
-// ----------------------------------------------------------------------------- : Setup
-
-#ifdef __WXMSW__
-// Ask Windows 10 (1903 and later) for dark scrollbars and context menus. These two entry points
-// are in uxtheme.dll by ordinal only. If they are missing, the app just looks a little lighter.
-static void enable_dark_mode() {
-  HMODULE ux = LoadLibraryW(L"uxtheme.dll");
-  if (!ux) return;
-  typedef int  (WINAPI *SetPreferredAppModeFn)(int);
-  typedef void (WINAPI *FlushMenuThemesFn)();
-  SetPreferredAppModeFn set_mode = (SetPreferredAppModeFn)GetProcAddress(ux, MAKEINTRESOURCEA(135));
-  FlushMenuThemesFn     flush    = (FlushMenuThemesFn)    GetProcAddress(ux, MAKEINTRESOURCEA(136));
-  if (set_mode) set_mode(2); // ForceDark
-  if (flush)    flush();
-}
-
-// Dark title bar for a top-level window (Windows 10 20H1 and later; attribute 19 on older builds).
-// Loaded by name from dwmapi.dll, so no extra link library is needed and older Windows simply keeps the light bar.
-static void set_dark_title_bar(wxWindow* w) {
-  HWND h = (HWND)w->GetHWND();
-  HMODULE dwm = LoadLibraryW(L"dwmapi.dll");
-  if (!h || !dwm) return;
-  typedef HRESULT (WINAPI *SetAttrFn)(HWND, DWORD, LPCVOID, DWORD);
-  SetAttrFn set_attr = (SetAttrFn)GetProcAddress(dwm, "DwmSetWindowAttribute");
-  if (!set_attr) return;
-  // With the Windows 10 manifest, uxtheme repaints the frame light unless the window opts in to dark mode
-  // (AllowDarkModeForWindow, uxtheme ordinal 133).
-  typedef BOOL (WINAPI *AllowDarkFn)(HWND, BOOL);
-  HMODULE ux = GetModuleHandleW(L"uxtheme.dll");
-  AllowDarkFn allow = ux ? (AllowDarkFn)GetProcAddress(ux, MAKEINTRESOURCEA(133)) : nullptr;
-  if (allow) allow(h, TRUE);
-  BOOL dark = TRUE;
-  if (FAILED(set_attr(h, 20, &dark, sizeof(dark)))) set_attr(h, 19, &dark, sizeof(dark));
-}
-
-static void set_native_theme(wxWindow* w, const wchar_t* name) {
-  HWND h = (HWND)w->GetHWND();
-  if (h) SetWindowTheme(h, name, nullptr);
-}
-#endif
 
 void init() {
   wxString dir = wxStandardPaths::Get().GetDataDir() + _("/resource/fonts/");
   wxArrayString files;
   wxDir::GetAllFiles(dir, &files, _("Figtree-*.ttf"), wxDIR_FILES);
-  for (size_t i = 0; i < files.size(); ++i) {
-    if (wxFont::AddPrivateFont(files[i])) have_figtree = true;
-  }
-  #ifdef __WXMSW__
-    enable_dark_mode();
-  #endif
+  for (size_t i = 0; i < files.size(); ++i) wxFont::AddPrivateFont(files[i]);
 }
 
 // ----------------------------------------------------------------------------- : Applying
@@ -141,25 +92,21 @@ static void apply_one(wxWindow* w) {
   // Our own custom-drawn controls (card viewer, value editors) draw themselves with theme::colour,
   // so only the standard controls need their colors set here.
   bool input = is_input(w);
-  // the editor's header toolbar sits on the darker header band
-  bool header_tools = dynamic_cast<ThemedToolBar*>(w) != nullptr;
-  w->SetBackgroundColour(input ? field() : header_tools ? header() : panel());
-  w->SetForegroundColour(text());
-  if (input || dynamic_cast<wxButton*>(w) || dynamic_cast<wxCheckBox*>(w)
+  bool splitter = dynamic_cast<wxSplitterWindow*>(w) != nullptr; // the gap between windows shows the desktop
+  // a button given colors is drawn by wx, without its bevel; its own grey is close enough
+  if (!dynamic_cast<wxAnyButton*>(w)) {
+    w->SetBackgroundColour(input ? field() : splitter ? desktop() : panel());
+    w->SetForegroundColour(text());
+  }
+  if (dynamic_cast<wxListCtrl*>(w)) {
+    w->SetFont(font(11));
+  } else if (input || dynamic_cast<wxButton*>(w) || dynamic_cast<wxCheckBox*>(w)
       || dynamic_cast<wxStaticText*>(w)) {
     w->SetFont(font());
   }
   #ifdef __WXMSW__
-    if (w->IsTopLevel()) set_dark_title_bar(w);
-    if (dynamic_cast<wxListCtrl*>(w)) {
-      set_native_theme(w, L"DarkMode_Explorer");
-      HWND header = ListView_GetHeader((HWND)w->GetHWND());
-      if (header) SetWindowTheme(header, L"DarkMode_ItemsView", nullptr);
-    } else if (dynamic_cast<wxTextCtrl*>(w) || dynamic_cast<wxChoice*>(w) || dynamic_cast<wxComboBox*>(w)) {
-      set_native_theme(w, L"DarkMode_CFD");
-    } else if (dynamic_cast<wxButton*>(w) || dynamic_cast<wxCheckBox*>(w) || dynamic_cast<wxToolBar*>(w)) {
-      set_native_theme(w, L"DarkMode_Explorer");
-    }
+    // Without a visual style, Windows draws a control the classic way: bevels, square scroll bars.
+    if (!w->IsTopLevel() && w->GetHWND()) SetWindowTheme((HWND)w->GetHWND(), L"", L"");
   #endif
 }
 
@@ -175,36 +122,111 @@ void apply(wxWindow* window) {
 
 // ----------------------------------------------------------------------------- : Drawing
 
-static wxColour with_alpha(const wxColour& c, double a) {
-  return wxColour(c.Red(), c.Green(), c.Blue(), (unsigned char)std::max(0.0, std::min(255.0, a * 255)));
+int dip(int size) { return wxWindow::FromDIP(size, nullptr); }
+
+static void fill_rect(wxDC& dc, const wxRect& r, const wxColour& c) {
+  dc.SetPen(*wxTRANSPARENT_PEN);
+  dc.SetBrush(wxBrush(c));
+  dc.DrawRectangle(r);
 }
 
-void draw_pill(wxGraphicsContext& gc, const wxRect& r, double hover, bool active, bool pressed) {
-  double radius = r.height / 2.0;
-  if (active) {
-    gc.SetPen(wxPen(with_alpha(wxColour(0xff, 0xf0, 0xc0), 0.45)));
-    gc.SetBrush(gc.CreateLinearGradientBrush(r.x, r.y, r.x, r.GetBottom(), wxColour(0xf0, 0xc8, 0x60), wxColour(0xc8, 0x92, 0x26)));
-  } else {
-    double a = pressed ? 0.16 : 0.03 + 0.08 * hover;
-    gc.SetPen(hover > 0.01 || pressed ? wxPen(with_alpha(wxColour(0xf6, 0xd6, 0x7c), 0.15 + 0.35 * hover)) : *wxTRANSPARENT_PEN);
-    gc.SetBrush(wxBrush(with_alpha(*wxWHITE, a)));
+void draw_bevel(wxDC& dc, const wxRect& r, bool sunken, const wxColour& face, const wxColour& light, const wxColour& dark) {
+  int w = dip(2);
+  const wxColour& top = sunken ? dark : light;
+  const wxColour& bottom = sunken ? light : dark;
+  fill_rect(dc, r, face);
+  fill_rect(dc, wxRect(r.x, r.y, r.width, w), top);
+  fill_rect(dc, wxRect(r.x, r.y, w, r.height), top);
+  fill_rect(dc, wxRect(r.x, r.y + r.height - w, r.width, w), bottom);
+  fill_rect(dc, wxRect(r.x + r.width - w, r.y, w, r.height), bottom);
+}
+
+void draw_bevel(wxDC& dc, const wxRect& r, bool sunken) {
+  draw_bevel(dc, r, sunken, panel(), *wxWHITE, border());
+}
+
+void draw_desktop(wxDC& dc, const wxRect& r) {
+  // a fine two-tone checker, like an old 16 color wallpaper
+  static wxBrush brush;
+  if (!brush.IsOk()) {
+    wxBitmap tile(4, 4);
+    wxMemoryDC m(tile);
+    fill_rect(m, wxRect(0, 0, 4, 4), desktop());
+    fill_rect(m, wxRect(0, 0, 2, 2), wxColour(0x0d, 0x85, 0x83));
+    fill_rect(m, wxRect(2, 2, 2, 2), wxColour(0x0d, 0x85, 0x83));
+    m.SelectObject(wxNullBitmap);
+    brush = wxBrush(tile);
   }
-  gc.DrawRoundedRectangle(r.x + 0.5, r.y + 0.5, r.width - 1, r.height - 1, radius);
+  dc.SetPen(*wxTRANSPARENT_PEN);
+  dc.SetBrush(brush);
+  dc.DrawRectangle(r);
 }
 
-void draw_gold_rule(wxGraphicsContext& gc, double x, double y, double width) {
-  wxGraphicsGradientStops line(with_alpha(accent(), 0), with_alpha(accent(), 0));
-  line.Add(with_alpha(accent(), 0.55), 0.5);
-  gc.SetPen(*wxTRANSPARENT_PEN);
-  gc.SetBrush(gc.CreateLinearGradientBrush(x, 0, x + width, 0, line));
-  gc.DrawRectangle(x, y, width, 1);
+wxRect draw_window(wxDC& dc, const wxRect& r, const String& caption, const wxFont& f, int title_height, bool yellow, int text_left, int text_right) {
+  int b = dip(2);
+  fill_rect(dc, wxRect(r.x + dip(8), r.y + dip(8), r.width, r.height), shadow());
+  fill_rect(dc, r, text());
+  wxRect face = wxRect(r).Deflate(b);
+  draw_bevel(dc, face, false);
+  wxRect bar(face.x + 2 * b, face.y + 2 * b, face.width - 4 * b, title_height);
+  fill_rect(dc, bar, yellow ? wxColour(0xf0, 0xa0, 0x10) : title());
+  dc.SetFont(f);
+  dc.SetTextForeground(yellow ? *wxBLACK : *wxWHITE);
+  draw_text(dc, caption, wxRect(bar.x + dip(8) + text_left, bar.y, bar.width - dip(16) - text_left - text_right, bar.height));
+  return wxRect(bar.x, bar.GetBottom() + 1, bar.width, face.GetBottom() + 1 - 2 * b - bar.GetBottom() - 1);
+}
+
+void draw_text(wxDC& dc, const String& text, const wxRect& r, bool centre) {
+  if (r.width <= 0) return;
+  String s = wxControl::Ellipsize(text, dc, wxELLIPSIZE_END, r.width, wxELLIPSIZE_FLAGS_NONE);
+  wxSize size = dc.GetTextExtent(s);
+  dc.DrawText(s, r.x + (centre ? (r.width - size.x) / 2 : 0), r.y + (r.height - size.y) / 2);
+}
+
+void draw_tab(wxDC& dc, const wxRect& r, const String& label, bool active, bool hover) {
+  int b = dip(2);
+  // the selected tab stands taller and covers the line it sits on
+  wxRect t = active ? wxRect(r.x, r.y, r.width, r.height) : wxRect(r.x, r.y + dip(6), r.width, r.height - dip(6) - b);
+  wxColour face = active ? panel() : hover ? wxColour(0xdc, 0xdc, 0xdc) : wxColour(0xb9, 0xb9, 0xb9);
+  fill_rect(dc, wxRect(t.x, t.y + b, t.width, t.height - b), face);
+  fill_rect(dc, wxRect(t.x + b, t.y, t.width - 2 * b, b), *wxWHITE);
+  fill_rect(dc, wxRect(t.x, t.y + b, b, t.height - b), *wxWHITE);
+  fill_rect(dc, wxRect(t.GetRight() + 1 - b, t.y + b, b, t.height - b), border());
+  dc.SetFont(font(11, active));
+  dc.SetTextForeground(theme::text());
+  draw_text(dc, label, t, true);
+}
+
+void draw_status(wxDC& dc, const wxRect& r, int split, const String& left, const String& right) {
+  fill_rect(dc, r, panel());
+  dc.SetFont(font(10));
+  dc.SetTextForeground(text());
+  auto field = [&](const wxRect& f, const String& s) {
+    fill_rect(dc, f, border());
+    fill_rect(dc, wxRect(f.x + 1, f.y + 1, f.width - 1, f.height - 1), *wxWHITE);
+    fill_rect(dc, wxRect(f.x + 1, f.y + 1, f.width - 2, f.height - 2), panel());
+    draw_text(dc, s, wxRect(f.x + dip(8), f.y, f.width - dip(16), f.height));
+  };
+  int g = dip(3);
+  field(wxRect(r.x + g, r.y + g, split, r.height - 2 * g), left);
+  field(wxRect(r.x + 2 * g + split, r.y + g, r.width - 3 * g - split, r.height - 2 * g), right);
+}
+
+wxIcon logo_icon() {
+  wxLogNull quiet; // without the file, title bars just have no icon
+  return wxIcon(wxStandardPaths::Get().GetDataDir() + _("/resource/icon/app.ico"), wxBITMAP_TYPE_ICO, 32, 32);
+}
+
+int tab_width(wxDC& dc, const String& label) {
+  dc.SetFont(font(11, true));
+  return dc.GetTextExtent(label).x + dip(40);
 }
 
 long fullscreen_style() {
   return wxFULLSCREEN_NOBORDER | wxFULLSCREEN_NOCAPTION | wxFULLSCREEN_NOMENUBAR;
 }
 
-// ----------------------------------------------------------------------------- : Dark menu bar
+// ----------------------------------------------------------------------------- : Menu bar
 
 #ifdef __WXMSW__
 // Windows has no supported way to color a menu bar. These undocumented messages (used by Windows'
@@ -256,7 +278,7 @@ bool menu_bar_message(wxWindow* frame, WXUINT msg, WXWPARAM, WXLPARAM lp, WXLRES
     UAHMENU* um = (UAHMENU*)lp;
     RECT r;
     if (!menu_bar_rect(h, r)) return false;
-    fill(um->hdc, r, header());
+    fill(um->hdc, r, panel());
     *result = TRUE;
     return true;
   }
@@ -272,10 +294,10 @@ bool menu_bar_message(wxWindow* frame, WXUINT msg, WXWPARAM, WXLPARAM lp, WXLRES
     UINT state = d->dis.itemState;
     bool hot  = state & (ODS_HOTLIGHT | ODS_SELECTED);
     bool dim  = state & (ODS_GRAYED | ODS_DISABLED | ODS_INACTIVE);
-    fill(d->um.hdc, d->dis.rcItem, hot ? raised() : header());
+    fill(d->um.hdc, d->dis.rcItem, hot ? accent() : panel());
     HGDIOBJ old = SelectObject(d->um.hdc, menu_font());
     SetBkMode(d->um.hdc, TRANSPARENT);
-    SetTextColor(d->um.hdc, ref(dim ? text_dim() : text()));
+    SetTextColor(d->um.hdc, ref(hot ? accent_text() : dim ? text_dim() : text()));
     UINT flags = DT_CENTER | DT_SINGLELINE | DT_VCENTER;
     if (state & ODS_NOACCEL) flags |= DT_HIDEPREFIX;
     DrawTextW(d->um.hdc, label, -1, &d->dis.rcItem, flags);
@@ -295,12 +317,21 @@ void cover_menu_bar_line(wxWindow* frame, WXUINT msg) {
   line.top = bar.bottom;
   line.bottom = bar.bottom + 1;
   HDC dc = GetWindowDC(h);
-  fill(dc, line, header());
+  fill(dc, line, panel());
   ReleaseDC(h, dc);
 }
 #else
 bool menu_bar_message(wxWindow*, WXUINT, WXWPARAM, WXLPARAM, WXLRESULT*) { return false; }
 void cover_menu_bar_line(wxWindow*, WXUINT) {}
 #endif
+
+void show_fullscreen(wxFrame* frame, bool on) {
+  frame->ShowFullScreen(on, fullscreen_style());
+  #ifdef __WXMSW__
+    // We go full screen before the window is first shown, so wx saved it as "hidden" and puts that back on leaving:
+    // Windows then never paints it or sends it clicks again. Show it for real.
+    if (!on && frame->IsShown()) ::ShowWindow((HWND)frame->GetHWND(), SW_SHOWNA);
+  #endif
+}
 
 }

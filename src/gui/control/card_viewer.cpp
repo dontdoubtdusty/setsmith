@@ -31,11 +31,32 @@ wxSize CardViewer::DoGetBestSize() const {
   if (set) {
     if (!stylesheet) stylesheet = set->stylesheet;
     StyleSheetSettings& ss = settings.stylesheetSettingsFor(*stylesheet);
-    wxSize size(int(stylesheet->card_width * (150.0 / stylesheet->card_dpi) * ss.card_zoom()), int(stylesheet->card_height * (150.0 / stylesheet->card_dpi) * ss.card_zoom()));
+    wxSize size(int(stylesheet->card_width * (150.0 / stylesheet->card_dpi) * zoom()), int(stylesheet->card_height * (150.0 / stylesheet->card_dpi) * zoom()));
     if (is_sideways(deg_to_rad(ss.card_angle()))) swap(size.x, size.y);
     return size + ws - cs;
   }
   return cs;
+}
+
+double CardViewer::zoom() const {
+  StyleSheetSettings& ss = settings.stylesheetSettingsFor(*stylesheet);
+  if (fit.x <= 0 || fit.y <= 0 || ss.card_zoom() != 1.0) return ss.card_zoom();
+  double w = stylesheet->card_width * 150.0 / stylesheet->card_dpi, h = stylesheet->card_height * 150.0 / stylesheet->card_dpi;
+  if (is_sideways(deg_to_rad(ss.card_angle()))) swap(w, h);
+  // whole percents, so resizing the window by a pixel doesn't lay out the card again
+  double z = floor(min(fit.x / w, fit.y / h) * 100) / 100;
+  // Never above 1: every letter typed redraws the whole card, and at 1.5 that took 140 ms instead of 65 (2026-12-23)
+  return max(0.5, min(1.0, z));
+}
+
+void CardViewer::setFit(const wxSize& area) {
+  if (!set) { fit = area; return; }
+  if (!stylesheet) stylesheet = set->stylesheet;
+  double old = zoom();
+  fit = area;
+  if (zoom() == old) return;
+  InvalidateBestSize();
+  if (card) setCard(card, true); // text is laid out for one zoom
 }
 
 void CardViewer::redraw(const ValueViewer& v) {
@@ -150,7 +171,7 @@ Rotation CardViewer::getRotation() const {
   StyleSheetSettings& ss = settings.stylesheetSettingsFor(*stylesheet);
   int dx = CanScroll(wxHORIZONTAL) ? GetScrollPos(wxHORIZONTAL) : 0;
   int dy = CanScroll(wxVERTICAL) ? GetScrollPos(wxVERTICAL) : 0;
-  return Rotation(deg_to_rad(ss.card_angle()), stylesheet->getCardRect().move(-dx,-dy,0,0), (150.0 / stylesheet->card_dpi) * ss.card_zoom(), 1.0, ROTATION_ATTACH_TOP_LEFT);
+  return Rotation(deg_to_rad(ss.card_angle()), stylesheet->getCardRect().move(-dx,-dy,0,0), (150.0 / stylesheet->card_dpi) * zoom(), 1.0, ROTATION_ATTACH_TOP_LEFT);
 }
 
 // ----------------------------------------------------------------------------- : Event table

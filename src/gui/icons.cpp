@@ -1,5 +1,5 @@
 //+----------------------------------------------------------------------------+
-//| Description:  Setsmith - flat line icons drawn in code                     |
+//| Description:  Setsmith - pixel icons drawn in code                         |
 //| License:      GNU General Public License 2 or later (see file COPYING)     |
 //+----------------------------------------------------------------------------+
 
@@ -7,196 +7,55 @@
 
 #include <util/prec.hpp>
 #include <gui/icons.hpp>
-#include <wx/graphics.h>
-#include <functional>
-#include <cmath>
 
-// ----------------------------------------------------------------------------- : Pen
+// ----------------------------------------------------------------------------- : Drawings
 
-// Everything is drawn on a 20 x 20 grid, scaled to the requested size.
 namespace {
-  struct Pen {
-    wxGraphicsContext& gc;
-    wxColour colour;
-    int size;
+  // The colors of the app icon (tools/icon-pixels.txt), plus a few for tools
+  const int K = 0x000000, W = 0xffffff, S = 0xb8bcc8, T = 0x0f8f8c, C = 0xc04038,
+            Y = 0xffe060, O = 0xf0a010, B = 0xb06008, U = 0x1c4fa0, G = 0x3a9b35, D = 0x5a6070, F = 0xcfcfcf;
 
-    void line(double x1, double y1, double x2, double y2) { gc.StrokeLine(x1, y1, x2, y2); }
-    void rrect(double x, double y, double w, double h, double r) { gc.DrawRoundedRectangle(x, y, w, h, r); }
-    void circle(double x, double y, double r) { gc.DrawEllipse(x - r, y - r, 2 * r, 2 * r); }
-    void dot(double x, double y, double r) {
-      gc.SetBrush(wxBrush(colour));
-      circle(x, y, r);
-      gc.SetBrush(*wxTRANSPARENT_BRUSH);
-    }
-    // A polyline through points given as x0,y0,x1,y1,...
-    void poly(std::initializer_list<double> pts, bool closed = false) {
-      wxGraphicsPath p = gc.CreatePath();
-      auto it = pts.begin();
-      p.MoveToPoint(it[0], it[1]);
-      for (size_t i = 2; i + 1 < pts.size(); i += 2) p.AddLineToPoint(it[i], it[i + 1]);
-      if (closed) p.CloseSubpath();
-      gc.StrokePath(p);
-    }
-    // A cubic curve from (x0,y0) to (x3,y3)
-    void curve(double x0, double y0, double x1, double y1, double x2, double y2, double x3, double y3) {
-      wxGraphicsPath p = gc.CreatePath();
-      p.MoveToPoint(x0, y0);
-      p.AddCurveToPoint(x1, y1, x2, y2, x3, y3);
-      gc.StrokePath(p);
-    }
-    // A letter centred in the icon, in pixel units (the grid scale is undone for text)
-    void letter(const String& s, bool bold, bool italic, double dy = 0) {
-      gc.PushState();
-      gc.SetTransform(gc.CreateMatrix());
-      wxFontInfo info(wxSize(0, (int)std::round(size * 0.78)));
-      info.FaceName(_("Figtree"));
-      if (bold) info.Bold();
-      if (italic) info.Italic();
-      gc.SetFont(gc.CreateFont(wxFont(info), colour));
-      double w, h, descent, leading;
-      gc.GetTextExtent(s, &w, &h, &descent, &leading);
-      gc.DrawText(s, (size - w) / 2, (size - h) / 2 + dy * size / 20.0);
-      gc.PopState();
-    }
-    void card(double x, double y, double w = 9.5, double h = 13) { rrect(x, y, w, h, 1.6); }
-    void plus(double x, double y)  { line(x - 3, y, x + 3, y); line(x, y - 3, x, y + 3); }
-    void minus(double x, double y) { line(x - 3, y, x + 3, y); }
-  };
-
-  void undo_arrow(Pen& p, bool mirror) {
-    auto X = [mirror](double x) { return mirror ? 20 - x : x; };
-    p.poly({X(7.5), 4.5, X(4), 8, X(7.5), 11.5});
-    p.curve(X(4), 8, X(13), 8, X(17), 8, X(17), 12);
-    p.curve(X(17), 12, X(17), 15.5, X(14), 16, X(11), 16);
-  }
+  // One filled rectangle on the 16 x 16 grid; later ones are painted over earlier ones
+  struct Block { int colour, x, y, w, h; };
 
   // Each icon, by name
-  const map<String, std::function<void(Pen&)>>& drawings() {
-    static const map<String, std::function<void(Pen&)>> m = {
-      {_("new"), [](Pen& p) {
-        p.poly({5, 2.5, 11.5, 2.5, 15.5, 6.5, 15.5, 17.5, 5, 17.5}, true);
-        p.poly({11.5, 2.5, 11.5, 6.5, 15.5, 6.5});
-      }},
-      {_("open"), [](Pen& p) {
-        p.poly({2.5, 15.5, 2.5, 4.5, 7.5, 4.5, 9.5, 6.5, 16, 6.5, 16, 8.5});
-        p.poly({2.5, 15.5, 5, 8.5, 18, 8.5, 15.5, 15.5}, true);
-      }},
-      {_("save"), [](Pen& p) {
-        p.rrect(3, 3, 14, 14, 2);
-        p.poly({6.5, 3, 6.5, 7, 12.5, 7, 12.5, 3});
-        p.rrect(6, 10.5, 8, 6.5, 1);
-      }},
-      {_("export"), [](Pen& p) {
-        p.poly({3, 11.5, 3, 16.5, 17, 16.5, 17, 11.5});
-        p.line(10, 12.5, 10, 3);
-        p.poly({6.5, 6.5, 10, 3, 13.5, 6.5});
-      }},
-      {_("export_image"), [](Pen& p) {
-        p.rrect(3, 4, 14, 12, 2);
-        p.circle(7.5, 8, 1.4);
-        p.poly({3.5, 14.5, 8, 10.5, 11, 13, 13.5, 11, 16.5, 14});
-      }},
-      {_("export_images"), [](Pen& p) {
-        p.poly({5, 3, 17.5, 3, 17.5, 13});
-        p.rrect(2.5, 5.5, 12.5, 11, 2);
-        p.poly({3, 15, 7, 11.5, 9.5, 13.5, 11.5, 12, 14.5, 14.5});
-      }},
-      {_("cut"), [](Pen& p) {
-        p.circle(6, 14.5, 2.4);
-        p.circle(14, 14.5, 2.4);
-        p.line(7.4, 12.5, 14, 3);
-        p.line(12.6, 12.5, 6, 3);
-      }},
-      {_("copy"), [](Pen& p) {
-        p.rrect(7, 7, 10, 10, 1.8);
-        p.poly({4.5, 13, 3, 13, 3, 3, 13, 3, 13, 4.5});
-      }},
-      {_("paste"), [](Pen& p) {
-        p.rrect(4, 4, 12, 13.5, 1.8);
-        p.rrect(7, 2.5, 6, 3, 1);
-        p.line(7, 10, 13, 10);
-        p.line(7, 13, 11, 13);
-      }},
-      {_("undo"), [](Pen& p) { undo_arrow(p, false); }},
-      {_("redo"), [](Pen& p) { undo_arrow(p, true); }},
-      {_("bold"),      [](Pen& p) { p.letter(_("B"), true, false); }},
-      {_("italic"),    [](Pen& p) { p.letter(_("I"), false, true); }},
-      {_("underline"), [](Pen& p) { p.letter(_("U"), false, false, -1.5); p.line(5.5, 17, 14.5, 17); }},
-      {_("symbol"), [](Pen& p) {
-        p.circle(10, 10, 6.5);
-        p.dot(10, 10, 2.2);
-      }},
-      {_("reminder"), [](Pen& p) {
-        p.curve(7, 3.5, 3.5, 7, 3.5, 13, 7, 16.5);
-        p.curve(13, 3.5, 16.5, 7, 16.5, 13, 13, 16.5);
-        p.dot(7.8, 10, 0.9); p.dot(10, 10, 0.9); p.dot(12.2, 10, 0.9);
-      }},
-      {_("card_add"), [](Pen& p) {
-        p.poly({10.5, 15.5, 3, 15.5, 3, 2.5, 12.5, 2.5, 12.5, 10});
-        p.plus(15, 15);
-      }},
-      {_("card_add_multiple"), [](Pen& p) {
-        p.poly({6, 2.5, 15, 2.5, 15, 9});
-        p.poly({9.5, 17, 3, 17, 3, 5, 12, 5, 12, 11});
-        p.plus(15.5, 15);
-      }},
-      {_("card_del"), [](Pen& p) {
-        p.poly({10.5, 15.5, 3, 15.5, 3, 2.5, 12.5, 2.5, 12.5, 11});
-        p.minus(15, 15);
-      }},
-      {_("card_rotate"), [](Pen& p) {
-        p.card(3, 5.5, 9, 12);
-        p.curve(9.5, 2.5, 13.5, 2, 16.5, 4, 16.5, 9);
-        p.poly({14.2, 7.2, 16.5, 9.5, 18.8, 7.2});
-      }},
-      {_("card_rotate_0"),   [](Pen& p) { p.card(5.5, 3, 9, 14);  p.line(8, 5.8, 12, 5.8); }},
-      {_("card_rotate_180"), [](Pen& p) { p.card(5.5, 3, 9, 14);  p.line(8, 14.2, 12, 14.2); }},
-      {_("card_rotate_90"),  [](Pen& p) { p.card(3, 5.5, 14, 9);  p.line(14.2, 8, 14.2, 12); }},
-      {_("card_rotate_270"), [](Pen& p) { p.card(3, 5.5, 14, 9);  p.line(5.8, 8, 5.8, 12); }},
-      {_("print"), [](Pen& p) {
-        p.poly({5.5, 7.5, 5.5, 3, 14.5, 3, 14.5, 7.5});
-        p.poly({5.5, 14.5, 2.5, 14.5, 2.5, 7.5, 17.5, 7.5, 17.5, 14.5, 14.5, 14.5});
-        p.rrect(5.5, 11.5, 9, 6, 0.8);
-      }},
-      {_("print_preview"), [](Pen& p) {
-        p.poly({10, 17.5, 3.5, 17.5, 3.5, 2.5, 14.5, 2.5, 14.5, 7});
-        p.circle(12, 11.5, 3.3);
-        p.line(14.4, 13.9, 17.5, 17);
-      }},
-      {_("find"), [](Pen& p) {
-        p.circle(8.5, 8.5, 5);
-        p.line(12.2, 12.2, 17, 17);
-      }},
-      {_("window_cards"), [](Pen& p) {
-        p.poly({3.5, 13, 3.5, 3, 11, 3});
-        p.card(6.5, 5.5, 10, 12.5);
-      }},
-      {_("window_style"), [](Pen& p) {
-        p.line(16.5, 3, 10, 9.5);
-        wxGraphicsPath path = p.gc.CreatePath();
-        path.MoveToPoint(10.5, 9);
-        path.AddCurveToPoint(6.5, 8.5, 6, 12, 5.5, 13.5);
-        path.AddCurveToPoint(5, 15.5, 4, 16.5, 3, 17);
-        path.AddCurveToPoint(7, 17.5, 11.5, 15.5, 11, 9.5);
-        path.CloseSubpath();
-        p.gc.StrokePath(path);
-      }},
-      {_("window_set_info"), [](Pen& p) {
-        p.circle(10, 10, 7);
-        p.line(10, 9, 10, 14);
-        p.dot(10, 6.3, 0.9);
-      }},
-      {_("fullscreen"), [](Pen& p) {
-        p.poly({3, 7.5, 3, 3, 7.5, 3});   p.poly({12.5, 3, 17, 3, 17, 7.5});
-        p.poly({17, 12.5, 17, 17, 12.5, 17}); p.poly({7.5, 17, 3, 17, 3, 12.5});
-      }},
-      {_("fullscreen_exit"), [](Pen& p) {
-        p.poly({3, 7.5, 7.5, 7.5, 7.5, 3});   p.poly({12.5, 3, 12.5, 7.5, 17, 7.5});
-        p.poly({17, 12.5, 12.5, 12.5, 12.5, 17}); p.poly({7.5, 17, 7.5, 12.5, 3, 12.5});
-      }},
-      {_("menu"),     [](Pen& p) { p.line(3.5, 5.5, 16.5, 5.5); p.line(3.5, 10, 16.5, 10); p.line(3.5, 14.5, 16.5, 14.5); }},
-      {_("minimize"), [](Pen& p) { p.line(4.5, 10, 15.5, 10); }},
-      {_("close"),    [](Pen& p) { p.line(5, 5, 15, 15); p.line(15, 5, 5, 15); }},
+  const map<String, vector<Block>>& drawings() {
+    static const map<String, vector<Block>> m = {
+      {_("new"),    {{K,3,1,8,14},{K,10,3,3,12},{W,4,2,6,12},{W,9,5,3,9},{S,10,3,2,2}}},
+      {_("open"),   {{K,1,3,6,11},{K,6,4,8,3},{Y,2,4,4,9},{Y,6,5,7,2},{K,3,7,13,7},{O,4,8,11,5}}},
+      {_("folder"), {{K,1,3,6,3},{K,1,4,14,10},{Y,2,4,4,2},{Y,2,6,12,7},{O,2,11,12,2}}},
+      {_("save"),   {{K,1,1,14,14},{T,2,2,12,12},{W,4,2,8,5},{S,5,9,7,5},{K,6,10,2,4}}},
+      {_("export"), {{K,1,8,14,7},{W,2,9,12,5},{K,7,1,2,10},{K,5,3,6,2},{C,7,2,2,8},{C,6,4,4,1},{T,3,12,10,1}}},
+      {_("export_image"),  {{K,1,2,14,12},{W,2,3,12,10},{T,3,4,10,8},{Y,9,5,3,3},{G,3,9,10,3},{G,5,8,3,1}}},
+      {_("export_images"), {{K,4,1,12,10},{W,5,2,10,8},{K,1,4,12,11},{W,2,5,10,9},{T,3,6,8,7},{Y,8,7,2,2},{G,3,10,8,3}}},
+      {_("cut"),    {{D,4,1,2,5},{D,10,1,2,5},{D,6,5,4,3},{C,3,9,4,5},{C,9,9,4,5},{F,4,10,2,3},{F,10,10,2,3}}},
+      {_("copy"),   {{K,1,1,9,11},{W,2,2,7,9},{K,6,4,9,11},{W,7,5,7,9},{T,8,7,5,1},{T,8,9,5,1},{T,8,11,3,1}}},
+      {_("paste"),  {{K,1,2,11,13},{B,2,3,9,11},{S,4,1,5,3},{K,6,6,9,9},{W,7,7,7,7},{T,8,9,5,1},{T,8,11,5,1}}},
+      {_("undo"),   {{U,2,6,2,2},{U,3,5,2,4},{U,5,3,2,8},{U,7,6,5,2},{U,11,7,2,5},{U,7,11,5,2}}},
+      {_("redo"),   {{U,12,6,2,2},{U,11,5,2,4},{U,9,3,2,8},{U,4,6,5,2},{U,3,7,2,5},{U,4,11,5,2}}},
+      {_("find"),   {{K,3,2,6,8},{K,2,3,8,6},{W,4,3,4,6},{W,3,4,6,4},{T,4,4,2,2},{K,9,9,2,2},{B,10,10,3,3},{B,12,12,3,3}}},
+      {_("print"),  {{K,4,1,8,6},{W,5,2,6,5},{K,1,6,14,7},{S,2,7,12,5},{C,11,8,2,1},{K,3,10,10,5},{W,4,11,8,3}}},
+      {_("print_preview"), {{K,2,1,9,13},{W,3,2,7,11},{T,4,4,5,1},{T,4,6,5,1},{K,7,7,6,6},{Y,8,8,4,4},{K,12,12,3,3}}},
+      {_("bold"),   {{K,3,2,3,12},{K,6,2,4,2},{K,6,7,4,2},{K,6,12,4,2},{K,10,3,3,4},{K,10,9,3,4}}},
+      {_("italic"), {{K,7,2,6,2},{K,9,4,2,3},{K,8,7,2,3},{K,7,10,2,2},{K,4,12,6,2}}},
+      {_("underline"), {{K,3,1,3,9},{K,10,1,3,9},{K,4,9,8,2},{K,5,10,6,2},{K,3,14,10,1}}},
+      {_("symbol"), {{K,4,1,8,14},{K,1,4,14,8},{K,2,2,12,12},{Y,4,2,8,12},{Y,2,4,12,8},{O,5,9,8,4},{K,7,5,2,6}}},
+      {_("reminder"), {{K,4,2,2,2},{K,3,4,2,8},{K,4,12,2,2},{K,10,2,2,2},{K,11,4,2,8},{K,10,12,2,2},{C,7,7,2,2}}},
+      {_("card_add"), {{K,1,1,9,13},{W,2,2,7,11},{O,4,5,3,4},{K,8,8,8,8},{G,11,9,2,6},{G,9,11,6,2}}},
+      {_("card_add_multiple"), {{K,4,1,9,11},{T,5,2,7,9},{K,1,3,9,12},{W,2,4,7,10},{O,4,7,3,4},{K,8,8,8,8},{G,11,9,2,6},{G,9,11,6,2}}},
+      {_("card_del"), {{K,1,1,9,13},{W,2,2,7,11},{O,4,5,3,4},{K,8,9,8,5},{C,9,10,6,3}}},
+      {_("card_rotate"),     {{K,1,5,8,10},{W,2,6,6,8},{T,7,1,6,2},{T,12,2,2,6},{T,10,7,6,2},{T,12,9,2,2}}},
+      {_("card_rotate_0"),   {{K,3,1,10,14},{W,4,2,8,12},{C,5,3,6,2},{S,5,10,6,3}}},
+      {_("card_rotate_180"), {{K,3,1,10,14},{W,4,2,8,12},{S,5,3,6,3},{C,5,11,6,2}}},
+      {_("card_rotate_90"),  {{K,1,3,14,10},{W,2,4,12,8},{S,3,5,3,6},{C,11,5,2,6}}},
+      {_("card_rotate_270"), {{K,1,3,14,10},{W,2,4,12,8},{C,3,5,2,6},{S,10,5,3,6}}},
+      {_("window_cards"),    {{K,5,1,9,12},{T,6,2,7,10},{K,2,3,9,12},{W,3,4,7,10},{O,5,7,3,4}}},
+      {_("window_style"),    {{B,10,1,4,4},{B,8,3,4,4},{S,6,6,4,4},{K,2,9,6,5},{C,3,10,4,3}}},
+      {_("window_set_info"), {{U,4,1,8,14},{U,1,4,14,8},{U,2,2,12,12},{W,7,4,2,2},{W,7,7,2,5}}},
+      {_("minimize"),        {{K,3,11,7,2}}},
+      {_("fullscreen"),      {{K,2,2,12,11},{F,3,5,10,7}}},
+      {_("fullscreen_exit"), {{K,5,2,9,8},{F,6,4,7,5},{K,2,6,9,8},{F,3,8,7,5}}},
+      {_("close"), {{K,3,3,2,2},{K,5,5,2,2},{K,7,7,2,2},{K,9,9,2,2},{K,11,11,2,2},{K,11,3,2,2},{K,9,5,2,2},{K,5,9,2,2},{K,3,11,2,2}}},
     };
     return m;
   }
@@ -204,24 +63,39 @@ namespace {
 
 // ----------------------------------------------------------------------------- : draw_icon
 
-wxImage draw_icon(const String& name, int size, const wxColour& colour) {
+wxImage draw_icon(const String& name, int size, bool enabled) {
   auto it = drawings().find(name);
   if (it == drawings().end()) return wxImage();
-  wxImage img(size, size);
+  // paint the blocks at 16 x 16
+  wxImage img(16, 16);
   img.InitAlpha();
-  memset(img.GetAlpha(), 0, size * size);
-  memset(img.GetData(), 0, size * size * 3);
-  {
-    unique_ptr<wxGraphicsContext> gc(wxGraphicsContext::Create(img));
-    if (!gc) return wxImage();
-    gc->SetAntialiasMode(wxANTIALIAS_DEFAULT);
-    gc->Scale(size / 20.0, size / 20.0);
-    wxGraphicsPenInfo pen(colour, 1.6);
-    pen.Cap(wxCAP_ROUND).Join(wxJOIN_ROUND);
-    gc->SetPen(gc->CreatePen(pen));
-    gc->SetBrush(*wxTRANSPARENT_BRUSH);
-    Pen p{*gc, colour, size};
-    it->second(p);
-  } // the image is written when the context goes away
+  memset(img.GetAlpha(), 0, 16 * 16);
+  for (const Block& b : it->second) {
+    int r = b.colour >> 16, g = (b.colour >> 8) & 0xff, bl = b.colour & 0xff;
+    bool light = r + g + bl > 540;
+    for (int y = b.y; y < b.y + b.h && y < 16; ++y) {
+      for (int x = b.x; x < b.x + b.w && x < 16; ++x) {
+        if (enabled) img.SetRGB(x, y, r, g, bl);
+        else         img.SetRGB(x, y, 0x90, 0x90, 0x90);
+        img.SetAlpha(x, y, !enabled && light ? 0 : 255);
+      }
+    }
+  }
+  // enlarge by a whole number and centre
+  int k = std::max(1, size / 16);
+  if (k > 1) img.Rescale(16 * k, 16 * k, wxIMAGE_QUALITY_NEAREST);
+  if (img.GetWidth() != size) {
+    int off = (size - img.GetWidth()) / 2;
+    wxImage out(size, size);
+    out.InitAlpha();
+    memset(out.GetAlpha(), 0, size * size);
+    out.Paste(img, off, off);
+    for (int y = 0; y < img.GetHeight(); ++y) {
+      for (int x = 0; x < img.GetWidth(); ++x) {
+        if (x + off >= 0 && y + off >= 0 && x + off < size && y + off < size) out.SetAlpha(x + off, y + off, img.GetAlpha(x, y));
+      }
+    }
+    return out;
+  }
   return img;
 }

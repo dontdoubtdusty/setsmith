@@ -105,6 +105,8 @@ public:
 private:
   /// Update the window title based on the set name
   void updateTitle();
+  /// Show which card is selected in the status bar
+  void updateCardStatus();
   
   // --------------------------------------------------- : Cards
   

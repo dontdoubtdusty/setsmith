@@ -27,7 +27,7 @@ public:
   ItemList(Window* parent, int id, long additional_style = 0, bool multi_sel = false);
 
   #ifdef __WXMSW__
-    /// Setsmith: selected rows in a soft gold instead of Windows' light highlight
+    /// Setsmith: draws the rows and the header
     bool MSWOnNotify(int idCtrl, WXLPARAM lParam, WXLPARAM* result) override;
   #endif
 
@@ -65,6 +65,15 @@ protected:
   /// Get a list of all items
   virtual void getItems(vector<VoidP>& out) const = 0;
   
+  /// Setsmith: size of the pictures in front of rows
+  static const int IMAGE_WIDTH = 36, IMAGE_HEIGHT = 28;
+  /// Setsmith: a color block to show in front of a row
+  virtual bool rowColour(long pos, wxColour& out) const { return false; }
+  /// Setsmith: do rows have pictures (from OnGetItemImage)?
+  virtual bool hasImages() const { return false; }
+  /// Setsmith: does this column hold mana costs?
+  virtual bool isManaColumn(long col) const { return false; }
+
   /// Send an 'item selected' event for the currently selected item (selected_item)
   virtual void sendEvent() = 0;
   
@@ -115,6 +124,12 @@ protected:
   
 private:
   struct ItemComparer; // for comparing items
+
+  #ifdef __WXMSW__
+    void drawHeaderCell(WXHDC dc, const struct tagRECT& cell, int col, bool pressed);
+    void drawRow(WXHDC dc, long pos);
+    bool drawMana(WXHDC dc, const struct tagRECT& cell, const String& text);
+  #endif
   
   // --------------------------------------------------- : Window events
   DECLARE_EVENT_TABLE();

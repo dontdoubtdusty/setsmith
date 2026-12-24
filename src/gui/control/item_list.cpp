@@ -9,10 +9,12 @@
 #include <util/prec.hpp>
 #include <gui/control/item_list.hpp>
 #include <gui/util.hpp>
+#include <gui/theme.hpp>
 #include <wx/imaglist.h>
 #ifdef __WXMSW__
   #include <windows.h>
   #include <commctrl.h>
+  #include <wx/msw/dc.h>
 #endif
 
 // ----------------------------------------------------------------------------- : ItemList
@@ -23,43 +25,185 @@ ItemList::ItemList(Window* parent, int id, long additional_style, bool multi_sel
   , sort_by_column(-1), sort_ascending(true)
 {
   // create image list
-  wxImageList* il = new wxImageList(18,14);
-  il->Add(load_resource_image(_("sort_asc")),  Color(255,0,255));
-  il->Add(load_resource_image(_("sort_desc")), Color(255,0,255));
+  // Setsmith: it holds only pictures of rows now (the header draws its own sort arrow); its height sets the row height
+  wxImageList* il = new wxImageList(IMAGE_WIDTH, IMAGE_HEIGHT);
   AssignImageList(il, wxIMAGE_LIST_SMALL);
   // Theming things wx fails to do for us
   #if defined(__WXMSW__) && defined(LVS_EX_DOUBLEBUFFER)
-    // Fancy theming (on windows)
-    enable_themed_selection_rectangle(this);
     // Use double buffering
     ListView_SetExtendedListViewStyle(GetHwnd(), ListView_GetExtendedListViewStyle(GetHwnd()) | LVS_EX_DOUBLEBUFFER);
   #endif
 }
 
 #ifdef __WXMSW__
+// Setsmith: rows and header are drawn here, like a list on an old PC: striped rows, teal selection, beveled header.
+
+static COLORREF win_colour(const wxColour& c) { return (COLORREF)(c.Red() | (c.Green() << 8) | (c.Blue() << 16)); }
+static void fill(HDC dc, const RECT& r, const wxColour& c) {
+  // the DC brush needs no creating or deleting
+  SetDCBrushColor(dc, win_colour(c));
+  FillRect(dc, &r, (HBRUSH)GetStockObject(DC_BRUSH));
+}
+static UINT text_flags(int fmt) {
+  int align = fmt & LVCFMT_JUSTIFYMASK;
+  return DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS | (align == LVCFMT_RIGHT ? DT_RIGHT : align == LVCFMT_CENTER ? DT_CENTER : DT_LEFT);
+}
+
 bool ItemList::MSWOnNotify(int idCtrl, WXLPARAM lParam, WXLPARAM* result) {
   NMHDR* hdr = (NMHDR*)lParam;
-  if (hdr->code != NM_CUSTOMDRAW || hdr->hwndFrom != GetHwnd()) {
-    return wxListView::MSWOnNotify(idCtrl, lParam, result);
-  }
-  // wx sets the row's text color from OnGetItemAttr; we only take over selected rows
-  bool handled = wxListView::MSWOnNotify(idCtrl, lParam, result);
-  NMLVCUSTOMDRAW* cd = (NMLVCUSTOMDRAW*)lParam;
-  if (cd->nmcd.dwDrawStage == CDDS_PREPAINT) {
-    *result = (handled ? *result : CDRF_DODEFAULT) | CDRF_NOTIFYITEMDRAW;
-    return true;
-  }
-  if (cd->nmcd.dwDrawStage == CDDS_ITEMPREPAINT) {
-    if (!handled) *result = CDRF_DODEFAULT;
-    long item = (long)cd->nmcd.dwItemSpec;
-    if (ListView_GetItemState(GetHwnd(), item, LVIS_SELECTED)) {
-      cd->nmcd.uItemState &= ~(CDIS_SELECTED | CDIS_FOCUS);
-      cd->clrTextBk = (COLORREF)(0x4a | (0x3d << 8) | (0x1f << 16)); // gold over the dark field
-      cd->clrText   = (COLORREF)(0xf6 | (0xe8 << 8) | (0xc8 << 16));
+  if (hdr->code == NM_CUSTOMDRAW && (hdr->hwndFrom == GetHwnd() || hdr->hwndFrom == ListView_GetHeader(GetHwnd()))) {
+    bool header = hdr->hwndFrom != GetHwnd();
+    NMCUSTOMDRAW* cd = (NMCUSTOMDRAW*)lParam;
+    *result = CDRF_DODEFAULT;
+    if (cd->dwDrawStage == CDDS_PREPAINT) {
+      *result = CDRF_NOTIFYITEMDRAW | (header ? CDRF_NOTIFYPOSTPAINT : 0);
+    } else if (cd->dwDrawStage == CDDS_POSTPAINT && header) {
+      // the empty part after the last column
+      RECT rest;
+      ::GetClientRect(hdr->hwndFrom, &rest);
+      for (int i = 0; i < GetColumnCount(); ++i) {
+        RECT cell;
+        if (Header_GetItemRect(hdr->hwndFrom, i, &cell)) rest.left = std::max(rest.left, cell.right);
+      }
+      if (rest.left < rest.right) drawHeaderCell(cd->hdc, rest, -1, false);
+    } else if (cd->dwDrawStage == CDDS_ITEMPREPAINT) {
+      if (header) drawHeaderCell(cd->hdc, cd->rc, (int)cd->dwItemSpec, cd->uItemState & CDIS_SELECTED);
+      else        drawRow(cd->hdc, (long)cd->dwItemSpec);
+      *result = CDRF_SKIPDEFAULT;
     }
     return true;
   }
-  return handled;
+  return wxListView::MSWOnNotify(idCtrl, lParam, result);
+}
+
+void ItemList::drawHeaderCell(WXHDC hdc, const tagRECT& cell, int col, bool pressed) {
+  HDC dc = (HDC)hdc;
+  RECT r = cell;
+  fill(dc, r, theme::panel());
+  RECT line = r; line.top = line.bottom - 2;
+  fill(dc, line, theme::border());
+  line = r; line.bottom = line.top + 2;
+  fill(dc, line, pressed ? theme::border() : *wxWHITE);
+  if (col < 0) return;
+  line = r; line.right = line.left + 2;
+  fill(dc, line, pressed ? theme::border() : *wxWHITE);
+  line = r; line.left = line.right - 2;
+  fill(dc, line, theme::border());
+  // label, with room for the sort arrow
+  wchar_t label[256] = {};
+  LVCOLUMNW c = {};
+  c.mask = LVCF_TEXT | LVCF_FMT;
+  c.pszText = label;
+  c.cchTextMax = 255;
+  ListView_GetColumn(GetHwnd(), col, &c);
+  int pad = FromDIP(8);
+  RECT t = {r.left + pad, r.top, r.right - pad, r.bottom};
+  if (col == sort_by_column) {
+    int size = FromDIP(5), x = t.right - size, y = (r.top + r.bottom) / 2;
+    for (int i = 0; i < size; ++i) {
+      int row = sort_ascending ? y - size / 2 + i : y + size / 2 - i;
+      RECT step = {x - i, row, x + i + 1, row + 1};
+      fill(dc, step, theme::text());
+    }
+    t.right -= 3 * size;
+  }
+  HGDIOBJ old = SelectObject(dc, (HFONT)GetFont().GetHFONT());
+  SetBkMode(dc, TRANSPARENT);
+  SetTextColor(dc, win_colour(theme::text()));
+  DrawTextW(dc, label, -1, &t, text_flags(c.fmt));
+  SelectObject(dc, old);
+}
+
+void ItemList::drawRow(WXHDC hdc, long pos) {
+  if (pos < 0 || (size_t)pos >= sorted_list.size()) return;
+  HDC dc = (HDC)hdc;
+  bool selected = ListView_GetItemState(GetHwnd(), pos, LVIS_SELECTED) & LVIS_SELECTED;
+  RECT row;
+  ListView_GetItemRect(GetHwnd(), pos, &row, LVIR_BOUNDS);
+  RECT whole = row, client;
+  ::GetClientRect(GetHwnd(), &client);
+  whole.right = std::max(whole.right, client.right);
+  fill(dc, whole, selected ? theme::accent() : pos % 2 ? wxColour(0xea, 0xf4, 0xf3) : theme::field());
+  HGDIOBJ old_font = SelectObject(dc, (HFONT)GetFont().GetHFONT());
+  SetBkMode(dc, TRANSPARENT);
+  int pad = FromDIP(8), x = row.left, count = GetColumnCount();
+  for (int col = 0; col < count; ++col) {
+    int width = ListView_GetColumnWidth(GetHwnd(), col);
+    RECT cell = {x + pad, row.top, x + width - pad, row.bottom};
+    x += width;
+    if (cell.right <= client.left || cell.left >= client.right) continue;
+    if (col == 0) {
+      // color block, then the row's picture
+      wxColour swatch;
+      if (rowColour(pos, swatch)) {
+        int size = FromDIP(14), y = (cell.top + cell.bottom - size) / 2;
+        RECT box = {cell.left, y, cell.left + size, y + size};
+        fill(dc, box, theme::text());
+        InflateRect(&box, -1, -1);
+        fill(dc, box, swatch);
+        cell.left += size + pad;
+      }
+      if (hasImages()) {
+        int image = OnGetItemImage(pos);
+        if (image >= 0) {
+          wxDCTemp image_dc(hdc);
+          GetImageList(wxIMAGE_LIST_SMALL)->Draw(image, image_dc, cell.left, (cell.top + cell.bottom - IMAGE_HEIGHT) / 2, wxIMAGELIST_DRAW_NORMAL);
+        }
+        cell.left += IMAGE_WIDTH + pad;
+      }
+    }
+    if (cell.right <= cell.left) continue;
+    LVCOLUMNW c = {};
+    c.mask = LVCF_FMT;
+    ListView_GetColumn(GetHwnd(), col, &c);
+    String text = OnGetItemText(pos, col);
+    if (isManaColumn(col) && drawMana(dc, cell, text)) continue;
+    wxListItemAttr* attr = OnGetItemAttr(pos);
+    SetTextColor(dc, win_colour(selected ? theme::accent_text() : attr && attr->HasTextColour() ? attr->GetTextColour() : theme::text()));
+    DrawTextW(dc, text.wc_str(), -1, &cell, text_flags(c.fmt));
+  }
+  SelectObject(dc, old_font);
+}
+
+// A mana cost as round symbols. Costs with anything but plain numbers and colors are left as text, and so are
+// ones that don't fit, so nothing is ever hidden.
+bool ItemList::drawMana(WXHDC hdc, const tagRECT& cell, const String& text) {
+  static const map<wxChar, wxColour> colours = {
+    {'W', wxColour(0xf8, 0xf3, 0xc9)}, {'U', wxColour(0x9e, 0xd4, 0xf2)}, {'B', wxColour(0xb9, 0xae, 0xaa)},
+    {'R', wxColour(0xf4, 0xa1, 0x84)}, {'G', wxColour(0x94, 0xcd, 0xa4)}};
+  vector<pair<String, wxColour>> parts;
+  for (size_t i = 0; i < text.size(); ++i) {
+    wxChar c = text[i];
+    auto it = colours.find(c);
+    if (it != colours.end()) {
+      parts.push_back({String(c), it->second});
+    } else if (c >= '0' && c <= '9') {
+      if (i > 0 && text[i-1] >= '0' && text[i-1] <= '9') parts.back().first += c;
+      else parts.push_back({String(c), wxColour(0xd2, 0xcc, 0xc8)});
+    } else if (c == 'X' || c == 'C') {
+      parts.push_back({String(c), wxColour(0xd2, 0xcc, 0xc8)});
+    } else {
+      return false;
+    }
+  }
+  HDC dc = (HDC)hdc;
+  int room = cell.right - cell.left + FromDIP(12); // symbols may use most of the padding
+  int step = parts.empty() ? 0 : std::min(FromDIP(22), room / (int)parts.size()), size = step - 1;
+  if (parts.empty() || size < FromDIP(15)) return false;
+  int x = cell.right + FromDIP(6) - (int)parts.size() * step, y = (cell.top + cell.bottom - size) / 2;
+  HGDIOBJ old_brush = SelectObject(dc, GetStockObject(DC_BRUSH)), old_pen = SelectObject(dc, GetStockObject(DC_PEN));
+  SetDCPenColor(dc, win_colour(theme::text()));
+  SetTextColor(dc, win_colour(theme::text()));
+  for (auto& p : parts) {
+    SetDCBrushColor(dc, win_colour(p.second));
+    Ellipse(dc, x, y, x + size, y + size);
+    RECT r = {x, y, x + size, y + size};
+    DrawTextW(dc, p.first.wc_str(), -1, &r, DT_SINGLELINE | DT_VCENTER | DT_CENTER | DT_NOPREFIX | DT_NOCLIP);
+    x += step;
+  }
+  SelectObject(dc, old_brush);
+  SelectObject(dc, old_pen);
+  return true;
 }
 #endif
 

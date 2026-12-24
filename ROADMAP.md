@@ -68,6 +68,8 @@ community-maintained version that the M15 template pack is built for. That versi
 | 2026-12-22 | Linux setup works in `/opt/setsmith` instead of the clone, so a cloud environment's setup script can prepare it once (kept about two days). No prebuilt download: it would mean publishing a release. |
 | 2026-12-23 | New icon: a simple old-school PC icon, drawn as pixel art (three fanned cards, the front one white with a gold diamond). Why: the owner found generated pictures "too AI" and wanted it to look like a simple old PC icon. |
 | 2026-12-23 | `/card` designs before it draws (brief, three ideas, similar real cards, one critique) and shows one card unless asked for options. The checker only warns, because real cards break its rules too (a third of UVS cards, a fifth of Magic cards). Rules live in one guide per game; real card data stays in `study/`, because this repo is public. |
+| 2026-12-23 | New look: "Old PC" (teal desktop, grey beveled windows, coral title bars, pixel icons, Tahoma). Owner: the old look was "too bland and corporate, like MTGA but worse". Picked from four mockups; the others were card binders, a cutting mat and a card shop. Replaces the dark look of 2026-11-09 and 2026-11-22, its glow and its animations. |
+| 2026-12-23 | The card in the editor is never drawn larger than before (it only shrinks to fit), although the mockup had it bigger: each typed letter redraws the whole card, and at 1.5 times the size that took 140 ms instead of 65. The zoom in Preferences still allows it. |
 
 
 
@@ -180,7 +182,8 @@ copies 11 packages (180 MB, including the English spell-check dictionary):
 Built in stages. Each stage passes `check.ps1` and gets a screenshot for the user before the next one.
 
 - [x] Stage 1 (2026-11-09): dark theme (charcoal panels, logo-gold accent), Figtree UI font, dark edit fields with a gold focus outline
-- [ ] Stage 2: Cards tab layout (big preview, slim list, small notes), row color stripes (UVS type, Magic card color), dark vignette behind the card
-- [ ] Stage 3: new flat icons, drawn by a script, for the toolbar and tabs
+- [x] Stage 2 (2026-12-23, in Stage 6): Cards tab layout (big preview, slim list, small notes), row color stripes (UVS type, Magic card color), dark vignette behind the card
+- [x] Stage 3 (2026-12-23, in Stage 6 as pixel icons): new flat icons, drawn by a script, for the toolbar and tabs
 - [x] Stage 4 (2026-11-22): the welcome window is now an MTGA-style dashboard (set tiles with pictures, watched folders, game filters, Continue button, hover animation; see the decision of 2026-11-22). Replaces the earlier plan of two game buttons and recent tiles.
-- [ ] Stage 5 (first part done 2026-11-22: full screen, header band, icons, palette, manifest; card grid next): restyle the editor to match the dashboard (owner chose a whole-app restyle, 2026-11-22): blue-black surfaces and glow instead of charcoal, tab bar and toolbar as pills, card list and panels in the dashboard's tile style. Stages 2 and 3 fold into this.
+- [x] Stage 5 (2026-11-22; the rest was dropped for Stage 6): restyle the editor to match the dashboard (owner chose a whole-app restyle, 2026-11-22): blue-black surfaces and glow instead of charcoal, tab bar and toolbar as pills, card list and panels in the dashboard's tile style. Stages 2 and 3 fold into this.
+- [x] Stage 6 (2026-12-23, 0.3.0): the "Old PC" look on every screen, replacing the dark look of stages 1, 4 and 5

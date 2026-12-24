@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (2026-12-23)
+- A whole new look, like a friendly old PC: teal desktop, grey beveled windows with coral title bars, and pixel-art toolbar icons.
+- The home screen shows bigger set pictures, tabs per game, a Last opened window with a Continue button, and recent sets on a taskbar.
+- The card list is easy to read: black text, a color block and a bigger picture per card, and Magic costs as mana symbols.
+- In full screen the menus are back in a normal menu row, and the status bar shows which card you are on.
+- The card shrinks to fit small windows. Card notes always sit under the list and fold away with one click.
+- Fixed: after leaving full screen the window could stop updating.
+
 ## 0.2.0 (2026-12-23)
 - Cards made with /card appear much faster: only the new card is drawn, not the whole set.
 - Redoing a card with /card keeps its back-face art, cutout and artist credit.

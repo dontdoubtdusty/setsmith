@@ -34,7 +34,7 @@ protected:
 // ----------------------------------------------------------------------------- : FilterControl
 
 FilterCtrl::FilterCtrl(wxWindow* parent, int id, String const& placeholder, String const& help_text)
-  : wxTextCtrl(parent, id, _(""), wxDefaultPosition, wxSize(160, -1), wxBORDER_THEME)
+  : wxTextCtrl(parent, id, _(""), wxDefaultPosition, wxSize(theme::dip(240), -1), wxBORDER_THEME)
   , changing(false)
   , placeholder(placeholder)
   , help_text(help_text)
@@ -76,7 +76,7 @@ void FilterCtrl::update() {
     wxColour fg = theme::colour(wxSYS_COLOUR_WINDOWTEXT);
     SetDefaultStyle(wxTextAttr(fg));
     SetForegroundColour(fg);
-    wxFont font = wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT);
+    wxFont font = theme::font(11);
     SetFont(font);
   } else {
     SetValue(placeholder);
@@ -84,7 +84,7 @@ void FilterCtrl::update() {
     wxColour bg = theme::colour(wxSYS_COLOUR_WINDOW);
     SetDefaultStyle(wxTextAttr(lerp(fg,bg,0.5)));
     SetForegroundColour(lerp(fg,bg,0.5));
-    wxFont font = wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT);
+    wxFont font = theme::font(11);
     font.SetStyle(wxFONTSTYLE_ITALIC);
     SetFont(font);
   }

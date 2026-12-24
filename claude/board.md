@@ -3,6 +3,7 @@
 ## Doing
 
 ## Needs testing
+- **Old PC look** [High, UI]: Built in 0.3.0. To check by hand: home screen, editing a real card, folding the notes, leaving full screen with F11 and going back, and the Style and Set info tabs. Before and after pictures in `study/ui-redesign/` (now-*.png, new-*.png).
 - **Set symbol upload** [High, UI, Symbols]: Upload dialog with a rarity preview and best practices. Built and committed (0d366599). Still to check by hand: Use this symbol, undo, save/reopen, the notes for JPG and small images. See claude/qa-plan.md step 3.
 - **Test: load art on a full-art UVS Character** [High, UVS]: Character shading moved to a non-editable field so the art box is clickable; card type is now the footer type text on every card (0.1.1; clicking it was checked in the GUI on 2026-12-07). Left: make a new card a Character from the footer and load art.
 

@@ -12,45 +12,46 @@
 #include <gui/theme.hpp>
 #include <gui/icons.hpp>
 #include <gui/new_window.hpp>
+#include <gui/about_window.hpp>
 #include <gui/set/window.hpp>
 #include <util/window_id.hpp>
 #include <data/settings.hpp>
 #include <data/format/formats.hpp>
 #include <wx/dcbuffer.h>
-#include <wx/graphics.h>
 #include <wx/filename.h>
 #include <wx/dirdlg.h>
 #include <wx/choicdlg.h>
 #include <wx/menu.h>
 #include <algorithm>
-#include <cmath>
 
 // ----------------------------------------------------------------------------- : Look
 
-// Setsmith: the dashboard look (2026-11-22): a dark arena with a warm glow, set tiles like deck boxes,
-// a gold Continue button. Colors that only the dashboard uses live here; the shared ones come from theme.
+using theme::dip;
+
+// Setsmith: the home screen is the desktop of a friendly old PC (2026-12-23; before that, a dark dashboard).
 namespace {
-  const wxColour gold      (0xe0, 0xb0, 0x3a);
-  const wxColour gold_light(0xf6, 0xd6, 0x7c);
-  const wxColour gold_dark (0xb0, 0x7a, 0x1a);
-  const wxColour ink       (0xec, 0xe8, 0xdf);
-  const wxColour ink_dim   (0x8c, 0x92, 0xa2);
+  const int TASKBAR = 52, TITLE = 42, LAST_WIDTH = 448;
 
-  wxColour with_alpha(const wxColour& c, double a) {
-    return wxColour(c.Red(), c.Green(), c.Blue(), (unsigned char)std::max(0.0, std::min(255.0, a * 255)));
-  }
-
-  // The color of a game's tag on a tile
-  wxColour game_colour(const String& game) {
-    if (game == _("magic")) return wxColour(0xe8, 0xa3, 0x3d);
-    if (game == _("uvs"))   return wxColour(0x3c, 0xc0, 0xb0);
-    return wxColour(0x7a, 0x9c, 0xff);
+  // The background of a set without a picture: always the same bright color for the same set
+  wxColour set_colour(const SetSummary& s) {
+    static const wxColour colours[] = {
+      wxColour(0xc2, 0x2f, 0x35), wxColour(0x3a, 0x9b, 0x35), wxColour(0xb8, 0x75, 0x2a), wxColour(0x74, 0x46, 0xb8),
+      wxColour(0x2f, 0x6f, 0xd0), wxColour(0xe2, 0x54, 0x2c), wxColour(0x0f, 0x8f, 0x8c), wxColour(0xb8, 0x3a, 0x80)};
+    unsigned sum = 0;
+    for (size_t i = 0; i < s.path.size(); ++i) sum = sum * 31 + (unsigned)(wxChar)s.path[i];
+    return colours[sum % 8];
   }
 
   String game_label(const String& game) {
-    if (game == _("magic")) return _("MAGIC");
-    if (game == _("uvs"))   return _("UNIVERSUS");
-    return game.Upper();
+    if (game == _("magic")) return _("Magic");
+    if (game == _("uvs"))   return _("UniVersus");
+    return game;
+  }
+
+  // "UniVersus, 41 cards"
+  String about_set(const SetSummary& s) {
+    int n = (int)s.card_names.size();
+    return game_label(s.game) + String::Format(n == 1 ? _(", %d card") : _(", %d cards"), n);
   }
 
   // "today", "yesterday", "5 days ago", else the date
@@ -63,29 +64,19 @@ namespace {
     return _("Edited ") + t.Format(_("%b %d, %Y"));
   }
 
-  // Shortens text with an ellipsis until it fits the width
-  String fit(wxGraphicsContext& gc, String text, double max_width) {
-    double w, h;
-    gc.GetTextExtent(text, &w, &h);
-    if (w <= max_width) return text;
-    while (!text.empty()) {
-      text.RemoveLast();
-      gc.GetTextExtent(text + _("..."), &w, &h);
-      if (w <= max_width) return text.Trim() + _("...");
-    }
-    return text;
+  void fill(wxDC& dc, const wxRect& r, const wxColour& c) {
+    dc.SetPen(*wxTRANSPARENT_PEN);
+    dc.SetBrush(wxBrush(c));
+    dc.DrawRectangle(r);
   }
 
-  void set_font(wxGraphicsContext& gc, int size, bool bold, const wxColour& c) {
-    gc.SetFont(gc.CreateFont(theme::font(size, bold), c));
-  }
-
-  // Ease toward a target: true while still moving
-  bool approach(double& value, double target, double rate) {
-    double d = target - value;
-    if (std::fabs(d) < 0.01) { value = target; return false; }
-    value += d * rate;
-    return true;
+  // One line of text in a font and color; returns the y below it
+  int line(wxDC& dc, const String& text, int x, int y, int width, int size, bool bold, const wxColour& c) {
+    dc.SetFont(theme::font(size, bold));
+    dc.SetTextForeground(c);
+    int h = dc.GetCharHeight();
+    theme::draw_text(dc, text, wxRect(x, y, width, h));
+    return y + h;
   }
 }
 
@@ -93,9 +84,11 @@ namespace {
 
 WelcomeWindow::WelcomeWindow()
   : wxFrame(nullptr, wxID_ANY, _TITLE_("magic set editor"), wxDefaultPosition, wxSize(1180, 760), wxDEFAULT_FRAME_STYLE | wxCLIP_CHILDREN)
-  , logo(load_resource_image(_("about")))
-  , timer(this)
+  , icon(theme::logo_icon())
 {
+  // the logo is pixel art, so it is only enlarged by whole steps
+  Bitmap small_logo(load_resource_image(_("about")));
+  if (small_logo.Ok()) logo = Bitmap(small_logo.ConvertToImage().Rescale(small_logo.GetWidth() * 3, small_logo.GetHeight() * 3, wxIMAGE_QUALITY_NEAREST));
   SetIcon(load_resource_icon(_("app")));
   SetBackgroundStyle(wxBG_STYLE_PAINT);
   SetClientSize(FromDIP(wxSize(1180, 760)));
@@ -127,7 +120,9 @@ void WelcomeWindow::rescan() {
     }
     SetSummary s;
     if (read_set_summary(path, s)) {
-      tile_bitmaps.erase(path);
+      for (auto p = pictures.begin(); p != pictures.end(); ) {
+        if (p->first.first == path) p = pictures.erase(p); else ++p;
+      }
       sets.push_back(std::move(s));
     }
   }
@@ -140,6 +135,16 @@ void WelcomeWindow::rescan() {
     if (!s.game.empty() && std::find(games.begin(), games.end(), s.game) == games.end()) games.push_back(s.game);
   }
   if (!game_filter.empty() && std::find(games.begin(), games.end(), game_filter) == games.end()) game_filter.clear();
+  // the taskbar holds the last few sets that are still there
+  tasks.clear();
+  for (const String& r : settings.recent_sets) {
+    wxFileName f(r);
+    f.Normalize(wxPATH_NORM_ABSOLUTE | wxPATH_NORM_DOTS);
+    for (const SetSummary& s : sets) {
+      if (s.path.CmpNoCase(f.GetFullPath()) == 0 && std::find(tasks.begin(), tasks.end(), s.path) == tasks.end()) tasks.push_back(s.path);
+    }
+    if (tasks.size() >= 5) break;
+  }
   refilter();
 }
 
@@ -151,21 +156,10 @@ void WelcomeWindow::refilter() {
   Refresh(false);
 }
 
-// ----------------------------------------------------------------------------- : Layout
-
-int WelcomeWindow::columns() const {
-  int width = GetClientSize().x - 2 * FromDIP(48);
-  int step  = FromDIP(196 + 22);
-  return std::max(1, (width + FromDIP(22)) / step);
-}
-
-// Where tile number `slot` sits (slot 0 is the New set tile), in page coordinates before scrolling.
-wxRect WelcomeWindow::tileRect(size_t slot) const {
-  int cols = columns();
-  int w = FromDIP(196), h = FromDIP(276), gap = FromDIP(22);
-  int x = FromDIP(48) + (int)(slot % cols) * (w + gap);
-  int y = FromDIP(84 + 128) + (int)(slot / cols) * (h + gap);
-  return wxRect(x, y, w, h);
+const SetSummary* WelcomeWindow::lastOpened() const {
+  if (tasks.empty()) return nullptr;
+  for (const SetSummary& s : sets) if (s.path == tasks.front()) return &s;
+  return nullptr;
 }
 
 int WelcomeWindow::hitAt(const wxPoint& pos) const {
@@ -178,392 +172,285 @@ int WelcomeWindow::hitAt(const wxPoint& pos) const {
 // ----------------------------------------------------------------------------- : Drawing
 
 void WelcomeWindow::onPaint(wxPaintEvent&) {
-  wxBufferedPaintDC dc(this);
-  std::unique_ptr<wxGraphicsContext> gc(wxGraphicsContext::Create(dc));
-  if (gc) draw(*gc);
+  wxAutoBufferedPaintDC dc(this);
+  draw(dc);
 }
 
-void WelcomeWindow::draw(wxGraphicsContext& gc) {
+void WelcomeWindow::draw(wxDC& dc) {
   hits.clear();
   wxSize ws = GetClientSize();
-  double W = ws.x, H = ws.y;
-  int header = FromDIP(84), margin = FromDIP(48);
+  theme::draw_desktop(dc, wxRect(0, 0, ws.x, ws.y));
+  int pad = dip(28), bar = dip(TASKBAR);
+  const SetSummary* last = lastOpened();
+  bool side = last && ws.x >= dip(1180); // room for the Last opened window
+  int side_width = side ? dip(LAST_WIDTH) + pad : 0;
+  int height = ws.y - bar - 2 * pad;
+  drawSets(dc, wxRect(pad, pad, ws.x - 2 * pad - side_width, height));
 
-  // Backdrop: deep blue-black with a warm glow at the top and a cool one at the left
-  gc.SetPen(*wxTRANSPARENT_PEN);
-  gc.SetBrush(gc.CreateLinearGradientBrush(0, 0, 0, H, wxColour(0x0b, 0x0d, 0x14), wxColour(0x16, 0x1b, 0x27)));
-  gc.DrawRectangle(0, 0, W, H);
-  gc.SetBrush(gc.CreateRadialGradientBrush(W * 0.55, -H * 0.1, W * 0.55, -H * 0.1, W * 0.6, with_alpha(gold, 0.16), with_alpha(gold, 0)));
-  gc.DrawRectangle(0, 0, W, H);
-  gc.SetBrush(gc.CreateRadialGradientBrush(0, H * 0.7, 0, H * 0.7, W * 0.45, wxColour(0x3c, 0x5a, 0xa0, 40), wxColour(0x3c, 0x5a, 0xa0, 0)));
-  gc.DrawRectangle(0, 0, W, H);
-
-  // Scrolling content: heading, game filters, tiles
-  gc.Clip(0, header, W, H - header);
-  double top = -scroll;
-  set_font(gc, 20, true, ink);
-  gc.DrawText(_("Your sets"), margin, top + header + FromDIP(28));
-  double tw, th;
-  gc.GetTextExtent(_("Your sets"), &tw, &th);
-  set_font(gc, 11, false, ink_dim);
-  gc.DrawText(wxString::Format(_("%d"), (int)shown.size()), margin + tw + FromDIP(12), top + header + FromDIP(36));
-
-  // Game filter pills, only when there is more than one game
-  if (games.size() > 1) {
-    double x = margin, y = top + header + FromDIP(76);
-    for (int i = -1; i < (int)games.size(); ++i) {
-      String label = i < 0 ? String(_("All")) : game_label(games[i]);
-      bool active = i < 0 ? game_filter.empty() : game_filter == games[i];
-      int id = HIT_FILTER - (i + 1);
-      double g = glow[id];
-      set_font(gc, 9, true, active ? wxColour(0x17, 0x15, 0x0e) : with_alpha(ink, 0.65 + 0.35 * g));
-      double lw, lh;
-      gc.GetTextExtent(label, &lw, &lh);
-      wxRect r((int)x, (int)y, (int)lw + FromDIP(28), FromDIP(28));
-      gc.SetPen(active ? *wxTRANSPARENT_PEN : wxPen(with_alpha(*wxWHITE, 0.15 + 0.2 * g)));
-      gc.SetBrush(active ? wxBrush(gold) : wxBrush(with_alpha(*wxWHITE, 0.04 + 0.06 * g)));
-      gc.DrawRoundedRectangle(r.x, r.y, r.width, r.height, r.height / 2.0);
-      gc.DrawText(label, r.x + FromDIP(14), r.y + (r.height - lh) / 2);
-      hits.push_back({id, r});
-      x += r.width + FromDIP(8);
+  if (side) {
+    int x = ws.x - pad - dip(LAST_WIDTH);
+    bool brand = logo.Ok() && height >= dip(780);
+    wxRect in = theme::draw_window(dc, wxRect(x, pad, dip(LAST_WIDTH), brand ? dip(640) : std::min(height, dip(640))), _("Last opened"), theme::font(12, true), dip(32));
+    in.Deflate(dip(16));
+    int go = dip(62), text = dip(76);
+    wxRect picture(in.x, in.y, in.width, in.height - go - text - dip(10));
+    drawPicture(dc, *last, picture);
+    int y = line(dc, last->title, in.x, picture.GetBottom() + dip(12), in.width, 18, true, theme::text());
+    line(dc, about_set(*last) + _(". ") + when(last->modified), in.x, y + dip(2), in.width, 11, false, theme::text());
+    drawButton(dc, HIT_CONTINUE, wxRect(in.x, in.GetBottom() + 1 - go, in.width, go), _("Continue"), String(), true);
+    if (brand) {
+      int top = pad + dip(640), space = ws.y - bar - top;
+      dc.DrawBitmap(logo, x + (dip(LAST_WIDTH) - logo.GetWidth()) / 2, top + (space - logo.GetHeight()) / 2, true);
     }
   }
+  drawTaskbar(dc, wxRect(0, ws.y - bar, ws.x, bar));
+}
 
-  // Tiles: New set first, then the sets
-  wxRect view(0, header, ws.x, ws.y - header);
-  for (size_t slot = 0; slot <= shown.size(); ++slot) {
-    wxRect r = tileRect(slot);
-    r.y -= (int)scroll;
-    int id = (int)slot; // 0 is New set, else shown index + 1
-    double h = glow[id];
-    wxRect lifted = r;
-    lifted.y -= (int)std::round(FromDIP(6) * h);
-    if (r.Intersects(view)) {
-      if (slot == 0) drawNewTile(gc, lifted, h);
-      else           drawTile(gc, sets[shown[slot - 1]], lifted, h);
-      hits.push_back({id, r.Intersect(view)});
-    }
-  }
-  wxRect last = tileRect(shown.size());
-  content_height = last.GetBottom() + FromDIP(120);
-  if (sets.empty()) {
-    set_font(gc, 11, false, ink_dim);
-    wxRect r = tileRect(0);
-    gc.DrawText(_("No sets yet. Make one, or use Folders to watch a folder that has some."), r.GetRight() + FromDIP(28), r.y - scroll + r.height / 2 - FromDIP(8));
-  }
-  gc.ResetClip();
-
-  // Scrollbar, only when the page is taller than the window
-  double view_h = H - header;
-  double total = content_height - header;
-  if (total > view_h) {
-    double bar_h = std::max<double>(FromDIP(40), view_h * view_h / total);
-    double bar_y = header + (view_h - bar_h) * (scroll / (total - view_h));
-    gc.SetPen(*wxTRANSPARENT_PEN);
-    gc.SetBrush(wxBrush(with_alpha(*wxWHITE, 0.18)));
-    gc.DrawRoundedRectangle(W - FromDIP(10), bar_y + FromDIP(4), FromDIP(5), bar_h - FromDIP(8), FromDIP(5) / 2.0);
-  }
-
-  // Header band, drawn over the content so tiles slide under it
-  gc.SetPen(*wxTRANSPARENT_PEN);
-  gc.SetBrush(gc.CreateLinearGradientBrush(0, 0, 0, header, wxColour(0x08, 0x0a, 0x10, 245), wxColour(0x0d, 0x10, 0x18, 235)));
-  gc.DrawRectangle(0, 0, W, header);
-  wxGraphicsGradientStops line(with_alpha(gold, 0), with_alpha(gold, 0));
-  line.Add(with_alpha(gold, 0.55), 0.5);
-  gc.SetBrush(gc.CreateLinearGradientBrush(0, 0, W, 0, line));
-  gc.DrawRectangle(0, header - 1, W, 1);
-  if (logo.Ok()) {
-    double lh = FromDIP(38), lw = logo.GetWidth() * lh / logo.GetHeight();
-    // pixel art: keep it sharp when it is drawn at a whole multiple of its size
-    if ((int)lh % logo.GetHeight() == 0) gc.SetInterpolationQuality(wxINTERPOLATION_NONE);
-    gc.DrawBitmap(logo, margin - FromDIP(6), (header - (int)lh) / 2, lw, lh);
-    gc.SetInterpolationQuality(wxINTERPOLATION_DEFAULT);
-  }
-  // Window buttons at the far right: full screen, plus minimize and close while full screen
-  int is = FromDIP(34), right = ws.x - FromDIP(16);
-  auto icon_button = [&](int id, const String& name) {
-    right -= is;
-    wxRect r(right, (header - is) / 2, is, is);
-    double h = glow[id];
-    if (id == HIT_CLOSE && h > 0.01) {
-      gc.SetPen(*wxTRANSPARENT_PEN);
-      gc.SetBrush(wxBrush(wxColour(0xc4, 0x2b, 0x1c, (unsigned char)(255 * h))));
-      gc.DrawRoundedRectangle(r.x, r.y, r.width, r.height, r.height / 2.0);
-    } else if (h > 0.01) {
-      theme::draw_pill(gc, r, h, false);
-    }
-    int s = FromDIP(16);
-    wxImage img = draw_icon(name, s, with_alpha(ink, 0.7 + 0.3 * h));
-    if (img.Ok()) gc.DrawBitmap(wxBitmap(img), r.x + (is - s) / 2, r.y + (is - s) / 2, s, s);
-    hits.push_back({id, r});
-    right -= FromDIP(4);
+// The main window: buttons, a tab per game, the sets, and a status bar
+void WelcomeWindow::drawSets(wxDC& dc, const wxRect& r) {
+  bool full = IsFullScreen();
+  int bw = dip(32), bh = dip(28);
+  wxRect in = theme::draw_window(dc, r, GetTitle(), theme::font(14, true), dip(TITLE), false, icon.GetWidth(), dip(110));
+  if (icon.IsOk()) dc.DrawIcon(icon, in.x + dip(4), in.y - dip(TITLE) + (dip(TITLE) - icon.GetHeight()) / 2);
+  int right = in.GetRight() + 1 - dip(6), by = in.y - dip(TITLE) + (dip(TITLE) - bh) / 2;
+  auto window_button = [&](int id, const String& name) {
+    right -= bw;
+    wxRect b(right, by, bw, bh);
+    int is = dip(16), push = pressed == id && hover == id ? dip(1) : 0;
+    theme::draw_bevel(dc, b, push > 0);
+    dc.DrawBitmap(wxBitmap(draw_icon(name, is)), b.x + (bw - is) / 2 + push, b.y + (bh - is) / 2 + push);
+    hits.push_back({id, b});
+    right -= dip(3);
   };
-  if (IsFullScreen()) icon_button(HIT_CLOSE, _("close"));
-  icon_button(HIT_FULLSCREEN, IsFullScreen() ? _("fullscreen_exit") : _("fullscreen"));
-  if (IsFullScreen()) icon_button(HIT_MINIMIZE, _("minimize"));
+  // as a normal window, Windows already shows minimize and close
+  if (full) window_button(HIT_CLOSE, _("close"));
+  window_button(HIT_FULLSCREEN, full ? _("fullscreen_exit") : _("fullscreen"));
+  if (full) window_button(HIT_MINIMIZE, _("minimize"));
 
-  int bw = FromDIP(112), bh = FromDIP(36);
-  wxRect open_r(right - FromDIP(16) - bw, (header - bh) / 2, bw, bh);
-  wxRect fold_r(open_r.x - bw - FromDIP(10), open_r.y, bw, bh);
-  drawButton(gc, HIT_FOLDERS, fold_r, _("Folders"), false);
-  drawButton(gc, HIT_OPEN, open_r, _("Open..."), false);
+  // Buttons
+  int x = in.x + dip(10), y = in.y + dip(12), h = dip(50);
+  x += drawButton(dc, HIT_NEW,     wxRect(x, y, 0, h), _("New set"), _("new")) + dip(8);
+  x += drawButton(dc, HIT_OPEN,    wxRect(x, y, 0, h), _("Open..."), _("open")) + dip(8);
+  x += drawButton(dc, HIT_FOLDERS, wxRect(x, y, 0, h), _("Folders"), _("folder")) + dip(8);
+  if (lastOpened() && GetClientSize().x < dip(1180)) drawButton(dc, HIT_CONTINUE, wxRect(x, y, 0, h), _("Continue"), String(), true);
+  y += h + dip(12);
 
-  // Continue: the last opened set, bottom right, like a big play button
-  if (!settings.recent_sets.empty() && (wxFileName::FileExists(settings.recent_sets.front()) || wxFileName::DirExists(settings.recent_sets.front()))) {
-    String name = wxFileName(settings.recent_sets.front()).GetName();
-    wxFileName front(settings.recent_sets.front());
-    front.Normalize(wxPATH_NORM_ABSOLUTE | wxPATH_NORM_DOTS);
-    for (const SetSummary& s : sets) if (s.path.CmpNoCase(front.GetFullPath()) == 0) name = s.title;
-    wxRect r(ws.x - margin - FromDIP(250), ws.y - FromDIP(36) - FromDIP(70), FromDIP(250), FromDIP(70));
-    drawButton(gc, HIT_CONTINUE, r, _("CONTINUE"), true, name);
+  // The sheet the tabs belong to
+  int tab = dip(42), status = dip(30), b = dip(2);
+  wxRect sheet(in.x + dip(6), y + tab - b, in.width - dip(12), in.GetBottom() + 1 - status - dip(6) - (y + tab - b));
+  theme::draw_bevel(dc, sheet, false);
+  x = sheet.x + dip(8);
+  for (int i = -1; i < (int)games.size(); ++i) {
+    if (i >= 0 && games.size() < 2) break;
+    size_t n = i < 0 ? sets.size() : std::count_if(sets.begin(), sets.end(), [&](const SetSummary& s) { return s.game == games[i]; });
+    String label = (i < 0 ? String(_("All")) : game_label(games[i])) + String::Format(_("  %d"), (int)n);
+    int id = HIT_FILTER - (i + 1);
+    wxRect t(x, y, theme::tab_width(dc, label), tab);
+    theme::draw_tab(dc, t, label, i < 0 ? game_filter.empty() : game_filter == games[i], hover == id);
+    hits.push_back({id, t});
+    x += t.width + dip(3);
+  }
+
+  // The sets, in a white field
+  wxRect field = wxRect(sheet).Deflate(dip(12));
+  theme::draw_bevel(dc, field, true, theme::field(), wxColour(0xe6, 0xe6, 0xe6), wxColour(0x50, 0x50, 0x50));
+  wxRect view = wxRect(field).Deflate(b);
+  int margin = dip(14), bar = dip(20);
+  int space = view.width - 2 * margin - bar;
+  int cols = std::max(1, space / dip(270));
+  int tw = space / cols, th = dip(344);
+  int rows = ((int)shown.size() + cols - 1) / cols;
+  int total = rows * th + 2 * margin;
+  max_scroll = std::max(0, total - view.height);
+  scroll = std::min(scroll, max_scroll);
+  {
+    wxDCClipper clip(dc, view);
+    for (size_t i = 0; i < shown.size(); ++i) {
+      wxRect t(view.x + margin + (int)(i % cols) * tw, view.y + margin + (int)(i / cols) * th - scroll, tw, th);
+      if (!t.Intersects(view)) continue;
+      drawTile(dc, sets[shown[i]], t, hover == (int)i);
+      hits.push_back({(int)i, t.Intersect(view)});
+    }
+    if (sets.empty()) {
+      line(dc, _("No sets yet. Make one with New set, or use Folders to watch a folder that has some."), view.x + 2 * margin, view.y + 2 * margin, view.width - 4 * margin, 12, false, theme::text());
+    }
+  }
+  if (max_scroll > 0) {
+    wxRect track(view.GetRight() + 1 - bar, view.y, bar, view.height);
+    fill(dc, track, wxColour(0xe6, 0xe6, 0xe6));
+    int size = std::max(dip(40), view.height * view.height / total);
+    drag_range = std::max(1, view.height - size);
+    wxRect thumb(track.x, track.y + (int)((double)drag_range * scroll / max_scroll), bar, size);
+    theme::draw_bevel(dc, thumb, false);
+    hits.push_back({HIT_THUMB, thumb});
+  }
+  theme::draw_status(dc, wxRect(in.x + dip(3), in.GetBottom() + 1 - status, in.width - dip(6), status), dip(200),
+    String::Format(shown.size() == 1 ? _("%d set") : _("%d sets"), (int)shown.size()), hover >= 0 && hover < (int)shown.size() ? sets[shown[hover]].path : default_watched_folder());
+}
+
+// A set: its picture, title, game and card count, and date. Teal under the mouse.
+void WelcomeWindow::drawTile(wxDC& dc, const SetSummary& s, const wxRect& r, bool hot) {
+  int pad = dip(10);
+  if (hot) fill(dc, wxRect(r).Deflate(dip(2)), theme::accent());
+  wxRect picture(r.x + pad, r.y + pad, r.width - 2 * pad, dip(252));
+  drawPicture(dc, s, picture);
+  int y = picture.GetBottom() + dip(7);
+  y = line(dc, s.title, picture.x, y, picture.width, 13, true, hot ? theme::accent_text() : theme::text());
+  y = line(dc, about_set(s), picture.x, y, picture.width, 10, false, hot ? theme::accent_text() : theme::text_dim());
+  line(dc, when(s.modified), picture.x, y, picture.width, 10, false, hot ? theme::accent_text() : theme::text_dim());
+}
+
+// A set's picture cropped to fill r, in a black frame. Until it is loaded (or without one) the set's color and code.
+void WelcomeWindow::drawPicture(wxDC& dc, const SetSummary& s, const wxRect& frame) {
+  fill(dc, frame, theme::text());
+  wxRect r = wxRect(frame).Deflate(dip(3));
+  if (r.width <= 0 || r.height <= 0) return;
+  if (!s.image.IsOk()) {
+    fill(dc, r, set_colour(s));
+    dc.SetFont(theme::font(42, true));
+    dc.SetTextForeground(*wxWHITE);
+    theme::draw_text(dc, s.code.empty() ? s.title.Left(3).Upper() : s.code, r, true);
+    return;
+  }
+  wxBitmap& bmp = pictures[make_pair(s.path, r.width)];
+  if (!bmp.IsOk() || bmp.GetSize() != r.GetSize()) {
+    const wxImage& src = s.image;
+    double scale = std::max((double)r.width / src.GetWidth(), (double)r.height / src.GetHeight());
+    int cw = std::max(1, std::min(src.GetWidth(),  (int)(r.width / scale + 0.999)));
+    int ch = std::max(1, std::min(src.GetHeight(), (int)(r.height / scale + 0.999)));
+    bmp = wxBitmap(src.GetSubImage(wxRect((src.GetWidth() - cw) / 2, (src.GetHeight() - ch) / 4, cw, ch)).Scale(r.width, r.height, wxIMAGE_QUALITY_HIGH));
+  }
+  dc.DrawBitmap(bmp, r.x, r.y);
+}
+
+void WelcomeWindow::drawTaskbar(wxDC& dc, const wxRect& r) {
+  fill(dc, r, theme::panel());
+  fill(dc, wxRect(r.x, r.y, r.width, dip(2)), *wxWHITE);
+  int y = r.y + dip(8), h = r.height - dip(14), x = dip(8);
+  dc.SetFont(theme::font(13, true));
+  wxRect start(x, y, icon.GetWidth() + dc.GetTextExtent(_("Setsmith")).x + dip(24), h);
+  theme::draw_bevel(dc, start, pressed == HIT_ABOUT && hover == HIT_ABOUT);
+  if (icon.IsOk()) dc.DrawIcon(icon, x + dip(6), y + (h - icon.GetHeight()) / 2);
+  dc.SetTextForeground(theme::text());
+  theme::draw_text(dc, _("Setsmith"), wxRect(x + icon.GetWidth() + dip(12), y, start.width, h));
+  hits.push_back({HIT_ABOUT, start});
+  x += start.width + dip(8);
+  int w = dip(210);
+  for (size_t i = 0; i < tasks.size() && x + w < r.width; ++i) {
+    int id = HIT_TASK - (int)i;
+    String title;
+    for (const SetSummary& s : sets) if (s.path == tasks[i]) title = s.title;
+    wxRect b(x, y, w, h);
+    theme::draw_bevel(dc, b, pressed == id && hover == id, hover == id ? wxColour(0xe4, 0xe4, 0xe4) : theme::panel(), *wxWHITE, theme::border());
+    dc.SetFont(theme::font(11));
+    dc.SetTextForeground(theme::text());
+    theme::draw_text(dc, title, wxRect(b.x + dip(10), b.y, b.width - dip(20), b.height));
+    hits.push_back({id, b});
+    x += w + dip(6);
   }
 }
 
-// A set tile: its picture, a dark fade at the bottom, the title, game, card count and date.
-void WelcomeWindow::drawTile(wxGraphicsContext& gc, const SetSummary& s, const wxRect& r, double h) {
-  double radius = FromDIP(10);
-  // Soft drop shadow, deeper when lifted
-  gc.SetPen(*wxTRANSPARENT_PEN);
-  for (int i = 1; i <= 6; ++i) {
-    gc.SetBrush(wxBrush(wxColour(0, 0, 0, (unsigned char)((26 - i * 4) * (1 + h)))));
-    gc.DrawRoundedRectangle(r.x - i, r.y - i + FromDIP(4) + 4 * h, r.width + 2 * i, r.height + 2 * i, radius + i);
-  }
-  // Gold glow on hover
-  if (h > 0.01) {
-    for (int i = 1; i <= 8; ++i) {
-      gc.SetBrush(wxBrush(with_alpha(gold, 0.07 * h * (1 - i / 9.0))));
-      gc.DrawRoundedRectangle(r.x - i * 1.5, r.y - i * 1.5, r.width + 3 * i, r.height + 3 * i, radius + i * 1.5);
-    }
-  }
-  // Placeholder: a gradient in the game's color with the set code, shown until (or instead of) the picture
-  wxColour gc_col = game_colour(s.game);
-  gc.SetBrush(gc.CreateLinearGradientBrush(r.x, r.y, r.x, r.GetBottom(), wxColour(gc_col.Red() / 4, gc_col.Green() / 4, gc_col.Blue() / 4), wxColour(0x10, 0x12, 0x1a)));
-  gc.DrawRoundedRectangle(r.x, r.y, r.width, r.height, radius);
-  auto fade = fade_in.find(s.path);
-  wxBitmap bmp = s.image.IsOk() ? tileBitmap(s, r.GetSize()) : wxBitmap();
-  if (!bmp.IsOk()) {
-    String code = s.code.empty() ? s.title.Left(3).Upper() : s.code;
-    set_font(gc, 30, true, with_alpha(gc_col, 0.45));
-    double cw, ch;
-    gc.GetTextExtent(code, &cw, &ch);
-    gc.DrawText(code, r.x + (r.width - cw) / 2, r.y + r.height * 0.3 - ch / 2);
+int WelcomeWindow::drawButton(wxDC& dc, int id, wxRect r, const String& label, const String& icon_name, bool gold) {
+  dc.SetFont(theme::font(gold && r.width > 0 ? 18 : 12, true));
+  int is = icon_name.empty() ? 0 : dip(32);
+  if (r.width == 0) r.width = dc.GetTextExtent(label).x + is + dip(is ? 34 : 44);
+  bool down = pressed == id && hover == id;
+  int push = down ? dip(1) : 0;
+  if (gold) {
+    fill(dc, wxRect(r).Inflate(dip(2)), theme::text());
+    theme::draw_bevel(dc, r, down, hover == id ? wxColour(0xff, 0xe0, 0x60) : theme::gold(), wxColour(0xff, 0xf3, 0xb0), theme::gold_dark());
   } else {
-    double a = fade == fade_in.end() ? 1.0 : fade->second;
-    if (a < 0.99) gc.BeginLayer(a);
-    gc.DrawBitmap(bmp, r.x, r.y, r.width, r.height);
-    if (a < 0.99) gc.EndLayer();
+    theme::draw_bevel(dc, r, down, hover == id ? wxColour(0xe4, 0xe4, 0xe4) : theme::panel(), *wxWHITE, theme::border());
   }
-  // Dark fade under the text
-  gc.SetBrush(gc.CreateLinearGradientBrush(r.x, r.y + r.height * 0.40, r.x, r.GetBottom(), wxColour(8, 10, 16, 0), wxColour(8, 10, 16, 240)));
-  gc.DrawRoundedRectangle(r.x, r.y + r.height * 0.40, r.width, r.height * 0.60, radius);
-  // Brighten on hover
-  if (h > 0.01) {
-    gc.SetBrush(wxBrush(with_alpha(*wxWHITE, 0.05 * h)));
-    gc.DrawRoundedRectangle(r.x, r.y, r.width, r.height, radius);
-  }
-  // Rim: faint white, turning gold on hover
-  gc.SetBrush(*wxTRANSPARENT_BRUSH);
-  gc.SetPen(gc.CreatePen(wxGraphicsPenInfo(h > 0.01 ? with_alpha(gold_light, 0.25 + 0.75 * h) : with_alpha(*wxWHITE, 0.12)).Width(1 + 1.5 * h)));
-  gc.DrawRoundedRectangle(r.x, r.y, r.width, r.height, radius);
-
-  // Set code badge, top left
-  double pad = FromDIP(12);
-  if (!s.code.empty()) {
-    set_font(gc, 8, true, gold_light);
-    double cw, ch;
-    gc.GetTextExtent(s.code, &cw, &ch);
-    gc.SetPen(*wxTRANSPARENT_PEN);
-    gc.SetBrush(wxBrush(wxColour(0, 0, 0, 160)));
-    gc.DrawRoundedRectangle(r.x + pad, r.y + pad, cw + FromDIP(14), ch + FromDIP(6), (ch + FromDIP(6)) / 2);
-    gc.DrawText(s.code, r.x + pad + FromDIP(7), r.y + pad + FromDIP(3));
-  }
-  // Title, game and count, date
-  double y = r.GetBottom() - pad;
-  set_font(gc, 8, false, ink_dim);
-  double dw, dh;
-  gc.GetTextExtent(_("Ag"), &dw, &dh);
-  y -= dh;
-  gc.DrawText(when(s.modified), r.x + pad, y);
-  set_font(gc, 8, true, game_colour(s.game));
-  String tag = game_label(s.game);
-  double gw, gh;
-  gc.GetTextExtent(tag, &gw, &gh);
-  y -= gh + FromDIP(4);
-  gc.DrawText(tag, r.x + pad, y);
-  set_font(gc, 8, false, ink_dim);
-  gc.DrawText(wxString::Format(_("  %d cards"), (int)s.card_names.size()), r.x + pad + gw, y);
-  set_font(gc, 12, true, ink);
-  String title = fit(gc, s.title, r.width - 2 * pad);
-  double tw, th;
-  gc.GetTextExtent(title, &tw, &th);
-  y -= th + FromDIP(2);
-  gc.DrawText(title, r.x + pad, y);
-}
-
-// The New set tile: a dashed gold outline with a plus.
-void WelcomeWindow::drawNewTile(wxGraphicsContext& gc, const wxRect& r, double h) {
-  double radius = FromDIP(10);
-  gc.SetBrush(wxBrush(with_alpha(*wxWHITE, 0.03 + 0.05 * h)));
-  gc.SetPen(gc.CreatePen(wxGraphicsPenInfo(with_alpha(gold, 0.45 + 0.5 * h)).Width(1.5 + h).Style(wxPENSTYLE_SHORT_DASH)));
-  gc.DrawRoundedRectangle(r.x, r.y, r.width, r.height, radius);
-  double cx = r.x + r.width / 2.0, cy = r.y + r.height * 0.42, arm = FromDIP(18) + FromDIP(3) * h;
-  gc.SetPen(gc.CreatePen(wxGraphicsPenInfo(with_alpha(gold_light, 0.7 + 0.3 * h)).Width(FromDIP(3)).Cap(wxCAP_ROUND)));
-  gc.StrokeLine(cx - arm, cy, cx + arm, cy);
-  gc.StrokeLine(cx, cy - arm, cx, cy + arm);
-  set_font(gc, 12, true, ink);
-  double w, hh;
-  gc.GetTextExtent(_("New set"), &w, &hh);
-  gc.DrawText(_("New set"), cx - w / 2, cy + FromDIP(40));
-  set_font(gc, 8, false, ink_dim);
-  gc.GetTextExtent(_("Ctrl+N"), &w, &hh);
-  gc.DrawText(_("Ctrl+N"), cx - w / 2, cy + FromDIP(64));
-}
-
-// A header button (ghost) or the gold Continue button (primary, with a second line).
-void WelcomeWindow::drawButton(wxGraphicsContext& gc, int id, const wxRect& r, const String& label, bool primary, const String& sub) {
-  double h = glow[id];
-  double radius = primary ? FromDIP(8) : r.height / 2.0;
-  gc.SetPen(*wxTRANSPARENT_PEN);
-  if (primary) {
-    for (int i = 1; i <= 10; ++i) {
-      gc.SetBrush(wxBrush(with_alpha(gold, (0.05 + 0.06 * h) * (1 - i / 11.0))));
-      gc.DrawRoundedRectangle(r.x - i * 2, r.y - i * 2, r.width + 4 * i, r.height + 4 * i, radius + i * 2);
-    }
-    wxColour top = gold_light, bottom = gold_dark;
-    if (h > 0.01) {
-      top    = wxColour(std::min(255, top.Red() + (int)(9 * h)), std::min(255, top.Green() + (int)(20 * h)), std::min(255, top.Blue() + (int)(40 * h)));
-      bottom = wxColour(std::min(255, bottom.Red() + (int)(30 * h)), std::min(255, bottom.Green() + (int)(30 * h)), bottom.Blue());
-    }
-    gc.SetBrush(gc.CreateLinearGradientBrush(r.x, r.y, r.x, r.GetBottom(), top, bottom));
-    gc.SetPen(wxPen(with_alpha(wxColour(0xff, 0xf0, 0xc0), 0.6)));
-    gc.DrawRoundedRectangle(r.x, r.y, r.width, r.height, radius);
-    set_font(gc, 15, true, wxColour(0x1c, 0x14, 0x05));
-    double w, hh;
-    gc.GetTextExtent(label, &w, &hh);
-    double y = r.y + FromDIP(12);
-    gc.DrawText(label, r.x + (r.width - w) / 2, y);
-    set_font(gc, 8, false, wxColour(0x3a, 0x2a, 0x0c));
-    String s = fit(gc, sub, r.width - FromDIP(28));
-    double sw, sh;
-    gc.GetTextExtent(s, &sw, &sh);
-    gc.DrawText(s, r.x + (r.width - sw) / 2, y + hh + FromDIP(2));
+  dc.SetTextForeground(theme::text());
+  if (is) {
+    dc.DrawBitmap(wxBitmap(draw_icon(icon_name, is)), r.x + dip(10) + push, r.y + (r.height - is) / 2 + push, true);
+    theme::draw_text(dc, label, wxRect(r.x + is + dip(18) + push, r.y + push, r.width - is - dip(18), r.height));
   } else {
-    gc.SetBrush(wxBrush(with_alpha(*wxWHITE, 0.05 + 0.08 * h)));
-    gc.SetPen(wxPen(with_alpha(h > 0.01 ? gold_light : *wxWHITE, 0.18 + 0.5 * h)));
-    gc.DrawRoundedRectangle(r.x, r.y, r.width, r.height, radius);
-    set_font(gc, 10, true, ink);
-    double w, hh;
-    gc.GetTextExtent(label, &w, &hh);
-    gc.DrawText(label, r.x + (r.width - w) / 2, r.y + (r.height - hh) / 2);
+    theme::draw_text(dc, label, wxRect(r.x + push, r.y + push, r.width, r.height), true);
   }
   hits.push_back({id, r});
-}
-
-// The set's picture cropped to fill the tile, with rounded corners cut into its alpha channel. Cached per set.
-wxBitmap WelcomeWindow::tileBitmap(const SetSummary& s, const wxSize& size) {
-  auto it = tile_bitmaps.find(s.path);
-  if (it != tile_bitmaps.end() && it->second.GetSize() == size) return it->second;
-  const wxImage& src = s.image;
-  double scale = std::max((double)size.x / src.GetWidth(), (double)size.y / src.GetHeight());
-  int cw = std::min(src.GetWidth(),  (int)std::ceil(size.x / scale));
-  int ch = std::min(src.GetHeight(), (int)std::ceil(size.y / scale));
-  wxImage img = src.GetSubImage(wxRect((src.GetWidth() - cw) / 2, (src.GetHeight() - ch) / 3, cw, ch))
-                   .Scale(size.x, size.y, wxIMAGE_QUALITY_HIGH);
-  if (!img.HasAlpha()) img.InitAlpha();
-  double rad = FromDIP(10);
-  for (int y = 0; y < size.y; ++y) {
-    for (int x = 0; x < size.x; ++x) {
-      double dx = x + 0.5 < rad ? rad - (x + 0.5) : (x + 0.5 > size.x - rad ? (x + 0.5) - (size.x - rad) : 0);
-      double dy = y + 0.5 < rad ? rad - (y + 0.5) : (y + 0.5 > size.y - rad ? (y + 0.5) - (size.y - rad) : 0);
-      if (dx == 0 || dy == 0) continue;
-      double cover = std::max(0.0, std::min(1.0, rad + 0.5 - std::sqrt(dx * dx + dy * dy)));
-      img.SetAlpha(x, y, (unsigned char)(img.GetAlpha(x, y) * cover));
-    }
-  }
-  wxBitmap bmp(img);
-  tile_bitmaps[s.path] = bmp;
-  return bmp;
-}
-
-// ----------------------------------------------------------------------------- : Animation
-
-bool WelcomeWindow::step() {
-  bool moving = false;
-  for (auto& g : glow) {
-    if (approach(g.second, g.first == hover ? 1.0 : 0.0, 0.28)) moving = true;
-  }
-  if (approach(scroll, scroll_target, 0.3)) moving = true;
-  for (auto& f : fade_in) {
-    if (f.second < 1) { f.second = std::min(1.0, f.second + 0.1); moving = true; }
-  }
-  return moving;
-}
-
-void WelcomeWindow::startAnimation() {
-  if (!timer.IsRunning()) timer.Start(15);
-}
-
-void WelcomeWindow::onTimer(wxTimerEvent&) {
-  if (!step()) timer.Stop();
-  Refresh(false);
+  return r.width;
 }
 
 // ----------------------------------------------------------------------------- : Events
 
+void WelcomeWindow::setScroll(int to) {
+  to = std::max(0, std::min(max_scroll, to));
+  if (to == scroll) return;
+  scroll = to;
+  Refresh(false);
+}
+
 void WelcomeWindow::onMouseMove(wxMouseEvent& ev) {
+  if (pressed == HIT_THUMB) {
+    setScroll(drag_scroll + (int)((double)(ev.GetY() - drag_from) * max_scroll / drag_range));
+    return;
+  }
   int id = hitAt(ev.GetPosition());
   if (id == hover) return;
   hover = id;
-  if (id != INT_MIN) glow[id]; // make sure it animates in
-  SetCursor(id == INT_MIN ? wxNullCursor : wxCursor(wxCURSOR_HAND));
-  startAnimation();
+  SetCursor(id == INT_MIN || id == HIT_THUMB ? wxNullCursor : wxCursor(wxCURSOR_HAND));
+  Refresh(false);
 }
 
 void WelcomeWindow::onMouseLeave(wxMouseEvent&) {
   hover = INT_MIN;
   SetCursor(wxNullCursor);
-  startAnimation();
+  Refresh(false);
 }
 
 void WelcomeWindow::onWheel(wxMouseEvent& ev) {
-  double view_h = GetClientSize().y - FromDIP(84);
-  double max_scroll = std::max(0.0, content_height - FromDIP(84) - view_h);
-  scroll_target -= ev.GetWheelRotation() / (double)ev.GetWheelDelta() * FromDIP(120);
-  scroll_target = std::max(0.0, std::min(max_scroll, scroll_target));
-  startAnimation();
+  setScroll(scroll - ev.GetWheelRotation() * dip(120) / std::max(1, ev.GetWheelDelta()));
 }
 
 void WelcomeWindow::onSize(wxSizeEvent& ev) {
-  double view_h = GetClientSize().y - FromDIP(84);
-  double max_scroll = std::max(0.0, content_height - FromDIP(84) - view_h);
-  scroll_target = std::min(scroll_target, max_scroll);
-  scroll = std::min(scroll, max_scroll);
   Refresh(false);
   ev.Skip();
 }
 
+void WelcomeWindow::onCaptureLost(wxMouseCaptureLostEvent&) {
+  pressed = INT_MIN;
+  Refresh(false);
+}
+
+void WelcomeWindow::onLeftDown(wxMouseEvent& ev) {
+  pressed = hover = hitAt(ev.GetPosition());
+  drag_from = ev.GetY();
+  drag_scroll = scroll;
+  if (pressed == INT_MIN) return;
+  CaptureMouse();
+  Refresh(false);
+}
+
 void WelcomeWindow::onLeftUp(wxMouseEvent& ev) {
+  if (HasCapture()) ReleaseMouse();
   int id = hitAt(ev.GetPosition());
-  if (id == INT_MIN) return;
-  if (id == HIT_OPEN)          onOpenSet();
+  bool click = id != INT_MIN && id == pressed; // a click starts and ends on the same thing
+  pressed = INT_MIN;
+  Refresh(false);
+  if (!click) return;
+  if (id == HIT_OPEN)            onOpenSet();
+  else if (id == HIT_NEW)        onNewSet();
+  else if (id == HIT_ABOUT)      { AboutWindow wnd(this); wnd.ShowModal(); }
   else if (id == HIT_FULLSCREEN) setFullscreen(!IsFullScreen());
-  else if (id == HIT_MINIMIZE) Iconize();
-  else if (id == HIT_CLOSE)    Close();
-  else if (id == HIT_FOLDERS)  { for (const Hit& h : hits) if (h.id == HIT_FOLDERS) showFoldersMenu(h.rect); }
-  else if (id == HIT_CONTINUE) openSet(settings.recent_sets.front());
+  else if (id == HIT_MINIMIZE)   Iconize();
+  else if (id == HIT_CLOSE)      Close();
+  else if (id == HIT_FOLDERS)    { wxRect r; for (const Hit& h : hits) if (h.id == HIT_FOLDERS) r = h.rect; showFoldersMenu(r); }
+  else if (id == HIT_CONTINUE)   { if (!tasks.empty()) openSet(String(tasks.front())); }
   else if (id <= HIT_FILTER) {
     int i = HIT_FILTER - id - 1;
     game_filter = i < 0 ? String() : games[i];
-    scroll = scroll_target = 0;
+    scroll = 0;
     refilter();
   }
-  else if (id == 0) onNewSet();
-  else if (id - 1 < (int)shown.size()) openSet(sets[shown[id - 1]].path);
+  else if (id <= HIT_TASK)        { if (HIT_TASK - id < (int)tasks.size()) openSet(String(tasks[HIT_TASK - id])); }
+  else if (id >= 0 && id < (int)shown.size()) openSet(String(sets[shown[id]].path));
 }
 
 void WelcomeWindow::onRightUp(wxMouseEvent& ev) {
   int id = hitAt(ev.GetPosition());
-  if (id >= 1 && id - 1 < (int)shown.size()) showTileMenu(shown[id - 1]);
+  if (id >= 0 && id < (int)shown.size()) showTileMenu(shown[id]);
 }
 
 void WelcomeWindow::onKey(wxCommandEvent& ev) {
@@ -574,7 +461,7 @@ void WelcomeWindow::onKey(wxCommandEvent& ev) {
 
 // Full screen on or off; remembered for the next start and for the editor
 void WelcomeWindow::setFullscreen(bool on) {
-  ShowFullScreen(on, theme::fullscreen_style());
+  theme::show_fullscreen(this, on);
   settings.set_window_fullscreen = on;
   Refresh(false);
 }
@@ -592,7 +479,7 @@ void WelcomeWindow::onIdle(wxIdleEvent& ev) {
   for (size_t i : shown) {
     if (sets[i].image_loaded) continue;
     load_tile_image(sets[i]);
-    if (sets[i].image.IsOk()) { fade_in[sets[i].path] = 0; startAnimation(); }
+    if (sets[i].image.IsOk()) Refresh(false);
     ev.RequestMore();
     return;
   }
@@ -635,7 +522,7 @@ void WelcomeWindow::showFoldersMenu(const wxRect& below) {
   }
   int choice = GetPopupMenuSelectionFromUser(menu, wxPoint(below.x, below.GetBottom() + FromDIP(4)));
   if (choice == ADD) {
-    wxDirDialog dlg(this, _("Choose a folder with sets to show on the dashboard"), settings.default_set_dir);
+    wxDirDialog dlg(this, _("Choose a folder with sets to show on the home screen"), settings.default_set_dir);
     if (dlg.ShowModal() != wxID_OK) return;
     String folder = dlg.GetPath();
     bool known = false;
@@ -656,7 +543,7 @@ void WelcomeWindow::showTileMenu(size_t set_index) {
   for (const String& r : settings.recent_sets) if (r.CmpNoCase(s.path) == 0) recent = true;
   wxMenu menu;
   menu.Append(OPEN, _("Open"));
-  menu.Append(PICTURE, _("Choose tile picture..."))->Enable(!s.card_names.empty());
+  menu.Append(PICTURE, _("Choose picture..."))->Enable(!s.card_names.empty());
   menu.Append(SHOW, _("Show in folder"));
   if (recent) { menu.AppendSeparator(); menu.Append(FORGET, _("Remove from recent sets")); }
   int choice = GetPopupMenuSelectionFromUser(menu);
@@ -664,7 +551,7 @@ void WelcomeWindow::showTileMenu(size_t set_index) {
   else if (choice == PICTURE) {
     wxArrayString names;
     for (const String& n : s.card_names) names.Add(n.empty() ? String(_("(unnamed card)")) : n);
-    wxSingleChoiceDialog dlg(this, _("Whose art should the tile show?"), _("Tile picture for ") + s.title, names);
+    wxSingleChoiceDialog dlg(this, _("Whose art should be the picture?"), _("Picture for ") + s.title, names);
     theme::apply(&dlg);
     for (size_t i = 0; i < s.card_names.size(); ++i) {
       if (s.card_names[i] == s.tile_card) dlg.SetSelection((int)i);
@@ -674,7 +561,7 @@ void WelcomeWindow::showTileMenu(size_t set_index) {
     try {
       save_tile_card(s.path, s.card_names[dlg.GetSelection()]);
     } catch (Error& e) {
-      handle_error(_("Could not save the tile picture: ") + e.what());
+      handle_error(_("Could not save the picture: ") + e.what());
     }
     rescan();
   } else if (choice == SHOW) {
@@ -699,38 +586,16 @@ BEGIN_EVENT_TABLE(WelcomeWindow, wxFrame)
   EVT_PAINT        (WelcomeWindow::onPaint)
   EVT_MOTION       (WelcomeWindow::onMouseMove)
   EVT_LEAVE_WINDOW (WelcomeWindow::onMouseLeave)
+  EVT_LEFT_DOWN    (WelcomeWindow::onLeftDown)
+  EVT_LEFT_DCLICK  (WelcomeWindow::onLeftDown)
   EVT_LEFT_UP      (WelcomeWindow::onLeftUp)
+  EVT_MOUSE_CAPTURE_LOST(WelcomeWindow::onCaptureLost)
   EVT_RIGHT_UP     (WelcomeWindow::onRightUp)
   EVT_MOUSEWHEEL   (WelcomeWindow::onWheel)
   EVT_SIZE         (WelcomeWindow::onSize)
-  EVT_TIMER        (wxID_ANY, WelcomeWindow::onTimer)
   EVT_ACTIVATE     (WelcomeWindow::onActivate)
   EVT_IDLE         (WelcomeWindow::onIdle)
   EVT_MENU         (ID_FILE_OPEN, WelcomeWindow::onKey)
   EVT_MENU         (ID_FILE_NEW,  WelcomeWindow::onKey)
   EVT_MENU         (ID_WINDOW_FULLSCREEN, WelcomeWindow::onKey)
 END_EVENT_TABLE  ()
-
-// ----------------------------------------------------------------------------- : Hover button with label
-
-HoverButtonExt::HoverButtonExt(Window* parent, int id, const wxImage& icon, const String& label, const String& sub_label)
-  : HoverButton(parent, id, _("btn"))
-  , icon(icon)
-  , label(label), sub_label(sub_label)
-  , font_large(14, wxFONTFAMILY_SWISS, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL, false, _("Arial"))
-  , font_small(8,  wxFONTFAMILY_SWISS, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL, false, _("Arial"))
-{}
-
-void HoverButtonExt::draw(DC& dc) {
-  // draw button
-  HoverButton::draw(dc);
-  int d = drawDelta();
-  // icon
-  if (icon.Ok()) dc.DrawBitmap(icon, d+7, d+7);
-  // text
-  dc.SetTextForeground(*wxBLACK);
-  dc.SetFont(font_large);
-  dc.DrawText(label, d+44, d+7);
-  dc.SetFont(font_small);
-  dc.DrawText(sub_label, d+45, d+28);
-}

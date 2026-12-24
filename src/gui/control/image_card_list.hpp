@@ -24,6 +24,7 @@ public:
   ImageCardList(Window* parent, int id, long additional_style = 0);
 protected:
   int  OnGetItemImage(long pos) const override;
+  bool hasImages() const override { return image_field != nullptr; }
   void onRebuild() override;
   void onBeforeChangeSet() override;
   bool allowModify() const override { return true; }

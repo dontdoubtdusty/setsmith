@@ -11,7 +11,6 @@
 #include <gui/control/card_list_column_select.hpp>
 #include <gui/set/window.hpp> // for sorting all cardlists in a window
 #include <gui/util.hpp>
-#include <gui/theme.hpp>
 #include <data/game.hpp>
 #include <data/field.hpp>
 #include <data/field/choice.hpp>
@@ -23,6 +22,7 @@
 #include <data/action/set.hpp>
 #include <data/action/value.hpp>
 #include <util/window_id.hpp>
+#include <gui/control/window_box.hpp>
 #include <wx/clipbrd.h>
 
 DECLARE_POINTER_TYPE(ChoiceValue);
@@ -319,13 +319,16 @@ int CardListBase::OnGetItemImage(long pos) const {
   return -1;
 }
 
-wxListItemAttr* CardListBase::OnGetItemAttr(long pos) const {
-  if (!set->game->card_list_color_script) return nullptr;
+// Setsmith: the game's color for the card is a block in front of the row; the text itself stays black, so every row is readable
+bool CardListBase::rowColour(long pos, wxColour& out) const {
+  if (!set->game->card_list_color_script) return false;
   Context& ctx = set->getContext(getCard(pos));
-  // Setsmith: the game's color, pulled toward the text color so dark colors (black, land) stay readable on the dark list
-  Color c = set->game->card_list_color_script.invoke(ctx)->toColor();
-  item_attr.SetTextColour(lerp(c, Color(theme::text()), 0.4));
-  return &item_attr;
+  out = set->game->card_list_color_script.invoke(ctx)->toColor();
+  return true;
+}
+
+bool CardListBase::isManaColumn(long col) const {
+  return (size_t)col < column_fields.size() && canonical_name_form(column_fields[col]->name) == canonical_name_form(_("casting cost"));
 }
 
 // ----------------------------------------------------------------------------- : CardListBase : Window events
@@ -364,7 +367,14 @@ void CardListBase::onChar(wxKeyEvent& ev) {
     // we need this because tabs are not handled on the cards panel
     wxNavigationKeyEvent nev;
     nev.SetDirection(!ev.ShiftDown());
-    GetParent()->HandleWindowEvent(nev);
+    // Setsmith: the list sits alone in a WindowBox, so navigate from the box
+    wxWindow* box = GetParent();
+    if (dynamic_cast<WindowBox*>(box)) {
+      nev.SetCurrentFocus(box);
+      nev.SetEventObject(box);
+      box = box->GetParent();
+    }
+    box->HandleWindowEvent(nev);
   } else {
     ev.Skip();
   }
