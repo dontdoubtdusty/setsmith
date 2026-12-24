@@ -2,6 +2,10 @@
 
 Newest first. Keep each entry short: what changed, what was verified, what's next.
 
+## 2026-12-23 (0.1.3: new icon)
+
+- **Icon:** three fanned cards (teal, coral, white with a gold diamond) as Windows 95-style pixel art; set files get a page with a folded corner and the same cards. The pixels are text in `tools/icon-pixels.txt`, turned into `.ico` files by `tools/make-icon.ps1`. The owner turned down four Gemini pictures as "too AI". The welcome and About logo (`about.png`) is unchanged.
+
 ## 2026-12-22 (0.1.2: cloud card setup, 1500 px, hyphens; on the PC)
 
 - **Cloud setup:** `tools/linux/setup.sh` now prepares `/opt/setsmith` (copy of the repo by content, so only changed files recompile) and prints seconds per step; `card.sh` runs it if needed and saves to `cards/`, to be committed. How to save the setup in the environment: `tools/linux/README.md`.

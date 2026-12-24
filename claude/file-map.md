@@ -13,7 +13,7 @@ The places where Setsmith differs from upstream. Use `git diff upstream/master..
 | `tools/slim-test.mse-set`, `slim-test.reference.txt` | Seven test cards and their render hashes |
 | `tools/frames-test.mse-set`, `frames-test.reference.txt` | Saga, DFC, adventure, borderless and etched foil test cards and their render hashes |
 | `Board.bat`, `claude/board.md` | Task board, one Markdown file (format `../claude/kit/board/README.md`); the bat opens it. |
-| `tools/make-icon.ps1` | Generates the Setsmith app icon (`resource/icon/app.ico`) |
+| `tools/make-icon.ps1`, `tools/icon-pixels.txt` | Writes the app and set file icons from pixel art kept as text (one letter per pixel) |
 | `tools/uvs-test.mse-set`, `uvs-test.reference.txt` | UniVersus test cards (generated art) and their render hashes |
 | `tools/make-uvs-assets.ps1` | Draws the UVS frame PNGs except the stat digits (boxes, shields, labels, icons, Character theme panels) into `templates/` |
 | `tools/extract-uvs-symbols.ps1` | Cuts the 13 resource symbols (circle + attuned) from the How to Play PDF into `sym-*.png` |
@@ -94,7 +94,7 @@ The places where Setsmith differs from upstream. Use `git diff upstream/master..
 | `resource/setsmith.manifest` | Common Controls 6 and Windows 10 compatibility; without it there are no visual styles and the dark themes do nothing |
 
 | `resource/fonts/` | Figtree (OFL), loaded at start for the UI font |
-| `tools/make-icon.ps1` | Draws `resource/icon/app.ico` (exe and window) and `set.ico` (set files) |
+| `tools/make-icon.ps1` | Writes `resource/icon/app.ico` (exe and window) and `set.ico` (set files) from `tools/icon-pixels.txt` |
 
 ## Removed on 2026-11-09 (git history has them)
 

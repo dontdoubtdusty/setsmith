@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.3 (2026-12-23)
+- New icon in the style of old Windows programs: three fanned cards with a gold diamond. Saved sets get a matching page icon.
+
 ## 0.1.2 (2026-12-22)
 - UniVersus: a name with a word too long for one line is now split with a hyphen.
 - Magic card pictures made with /card are twice as wide (1500 pixels), so thin lines in the art stay clean.
