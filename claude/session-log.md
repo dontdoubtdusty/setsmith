@@ -9,7 +9,7 @@ Newest first. Keep each entry short: what changed, what was verified, what's nex
 - **Corrected:** `uvs-study.md` section 5 and `uvs-research.md` (Battra Arrives: the owner still has to check the official list).
 - **Verified:** `card-test.ps1` 22 of 22 (the old script fails on back art, artist, apostrophes and cutout); `check.ps1` passed with all 21 renders identical, in a separate copy without the UI redesign's changes. Six practice cards remade in `Setsmith Cards\Practice` (round 2); side by side in `study/card-skill/rounds-1-and-2-*.png`. Not run on Linux: only `adapt.py` was tried.
 - **Finding:** Setsmith adds most Magic reminder texts itself, but not for scry, menace and prowess; typing the others prints them twice. The checker warns.
-- **Next:** the owner judges round 2. The settings file bug is on the board. The UI redesign session does the shared build and takes 0.3.0.
+- **Next:** the owner judges round 2. The settings file bug is approved and being fixed in its own session (`study/settings-file/brief.md`). The UI redesign session does the shared build and takes 0.3.0.
 
 ## 2026-12-23 (0.1.3 and 0.1.4: new icon and logo)
 
