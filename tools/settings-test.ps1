@@ -8,6 +8,8 @@
   2. Many runs at once, while the file is read all the time: it must be whole at every look and at the end.
   3. The file is held open by another program: a short hold is waited out, a long one leaves the old file alone.
   4. The file cannot be read at start: its contents must not be replaced by default settings.
+  5. Command-line runs (version, picture export) leave the file alone.
+  Command-line runs do not save settings, so tests 1 to 4 turn saving on with SETSMITH_TEST_SAVE.
   -Exe tests another build. Ends with "SETTINGS OK" or "SETTINGS FAILED".
 #>
 param(
@@ -24,6 +26,7 @@ New-Item -ItemType Directory $dir | Out-Null
 $file = Join-Path $dir "setsmith.config"
 $oldDir = $env:SETSMITH_USER_DIR; $oldPath = $env:PATH
 $env:SETSMITH_USER_DIR = $dir
+$env:SETSMITH_TEST_SAVE = "1"
 $env:PATH = "C:\Windows\system32;C:\Windows"
 $script:failed = 0
 $script:tests = 0
@@ -95,7 +98,18 @@ try {
   $hold = New-Object IO.FileStream $file, "Open", "Read", "None"
   $p = Start-Run; Wait-Run $p; $hold.Dispose()
   Test-That "an unreadable file is not replaced by defaults" ((Read-Shared) -eq $marked) "the file changed"
+
+  # 5. Command-line runs as they really are, without the switch
+  $env:SETSMITH_TEST_SAVE = $null
+  Wait-Run (Start-Run)
+  Test-That "--version leaves the settings file alone" ((Read-Shared) -eq $marked) "the file changed"
+  [IO.File]::WriteAllText($file, $marked, (New-Object Text.UTF8Encoding $true))
+  $pictures = Join-Path $dir "pictures"
+  Push-Location (Split-Path $Exe)
+  try { $said = & $Exe --export-images (Join-Path $PSScriptRoot "hyphen-test.mse-set") (Join-Path $pictures "x.png") 2>&1 } finally { Pop-Location }
+  Test-That "a picture export works and leaves the settings file alone" ((Read-Shared) -eq $marked -and (Test-Path (Join-Path $pictures "x.png"))) "the file changed, or no picture: $said"
 } finally {
+  $env:SETSMITH_TEST_SAVE = $null
   $env:SETSMITH_USER_DIR = $oldDir; $env:PATH = $oldPath
 }
 if ($script:failed) { "the files: $dir"; "SETTINGS FAILED ($script:failed of $script:tests tests)"; exit 1 }

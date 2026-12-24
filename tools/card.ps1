@@ -190,7 +190,7 @@ $rendered = Join-Path $outDir "card.png"
 $oldPath = $env:PATH
 $env:PATH = "C:\Windows\system32;C:\Windows"
 Push-Location (Split-Path $exe)
-# One Setsmith at a time: each one rewrites the settings file when it ends, and two at once can cut it short.
+# One Setsmith at a time. Older builds rewrite the settings file when they end, and two at once can cut it short.
 $lock = New-Object Threading.Mutex $false, "setsmith-command-line"
 try { [void]$lock.WaitOne() } catch [Threading.AbandonedMutexException] { }
 try { $msgs = & $exe --export-images $setDir $rendered --zoom $zoom --card ($index + 1) 2>&1 } finally { $lock.ReleaseMutex(); $lock.Dispose() }

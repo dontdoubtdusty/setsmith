@@ -124,6 +124,7 @@ public:
   /// Add a file to the list of recent files
   void addRecentFile(const String& filename);
   /// Setsmith: false while running a command-line job, so CLI renders never show up as recent sets
+  /// and never save the settings (MSE::OnExit)
   bool remember_recent_sets = true;
   
   // --------------------------------------------------- : Files/directories

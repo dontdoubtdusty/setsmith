@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.2 (2026-12-23)
+- Making cards with /card or exporting from the command line no longer saves settings, so it cannot undo changes you made in an open Setsmith.
+
 ## 0.3.1 (2026-12-23)
 - Fixed: your settings (columns, auto-replace list, recent sets) could be cut short or lost when two copies of Setsmith closed at the same moment.
 

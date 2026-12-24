@@ -263,7 +263,9 @@ int MSE::runGUI() {
 
 int MSE::OnExit() {
   thumbnail_thread.abortAll();
-  settings.write();
+  // Setsmith: command-line jobs do not save settings, they could overwrite changes made in an open editor.
+  // SETSMITH_TEST_SAVE is for tools/settings-test.ps1.
+  if (settings.remember_recent_sets || wxGetEnv(_("SETSMITH_TEST_SAVE"), nullptr)) settings.write();
   package_manager.destroy();
   SpellChecker::destroyAll();
   return 0;

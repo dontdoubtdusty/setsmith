@@ -71,6 +71,7 @@ community-maintained version that the M15 template pack is built for. That versi
 | 2026-12-23 | New look: "Old PC" (teal desktop, grey beveled windows, coral title bars, pixel icons, Tahoma). Owner: the old look was "too bland and corporate, like MTGA but worse". Picked from four mockups; the others were card binders, a cutting mat and a card shop. Replaces the dark look of 2026-11-09 and 2026-11-22, its glow and its animations. |
 | 2026-12-23 | The card in the editor is never drawn larger than before (it only shrinks to fit), although the mockup had it bigger: each typed letter redraws the whole card, and at 1.5 times the size that took 140 ms instead of 65. The zoom in Preferences still allows it. |
 | 2026-12-23 | Settings are written to a temporary file and swapped in when complete; if that fails for 2 seconds the old file stays. Why: every exit emptied the real file before rewriting it, so a second Setsmith could read and then save a short copy. Test runs set `SETSMITH_USER_DIR` to keep off the real settings. Not solved on purpose: with two Setsmiths open, the last one to close wins. |
+| 2026-12-23 | Command-line runs (`/card`, exports, scripts) never save settings. Owner: "I agree, no". Why: they have no settings of the owner's to change, and saving could overwrite changes made in an open editor. Opening a set file by double-click is not a command-line run and still saves. |
 
 
 

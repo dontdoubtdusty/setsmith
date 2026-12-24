@@ -13,7 +13,7 @@ $ErrorActionPreference = "Stop"
 $root = Join-Path ([IO.Path]::GetTempPath()) ("setsmith-card-test-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
 New-Item -ItemType Directory $root | Out-Null
 
-# Setsmith rewrites its settings on every run: work with a copy, and check at the end that the real file is whole.
+# Older builds rewrite the settings on every run: work with a copy, and check at the end that the real file is whole.
 $settings = Join-Path $env:APPDATA "Setsmith\setsmith.config"
 if (Test-Path $settings) { Copy-Item $settings (Join-Path $root "setsmith.config") }
 $oldUserDir = $env:SETSMITH_USER_DIR
@@ -57,7 +57,7 @@ $common = {
     $path = Join-Path $dir $name; $b = New-Object Drawing.Bitmap 400, 400; $g = [Drawing.Graphics]::FromImage($b)
     $g.Clear([Drawing.Color]::FromName($color)); $g.Dispose(); $b.Save($path); $b.Dispose(); return $path
   }
-  # Exports with the same lock as card.ps1, so no two Setsmiths write the settings file at once.
+  # Exports with the same lock as card.ps1, so no two Setsmiths run at once.
   function Export-Set([string[]]$options) {
     $lock = New-Object Threading.Mutex $false, "setsmith-command-line"; try { [void]$lock.WaitOne() } catch [Threading.AbandonedMutexException] { }
     Push-Location (Split-Path $exe); try { return @(& $exe --export-images @options 2>&1) } finally { Pop-Location; $lock.ReleaseMutex(); $lock.Dispose() }
