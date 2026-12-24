@@ -19,6 +19,8 @@ AboutWindow::AboutWindow(Window* parent)
   : wxDialog(parent, wxID_ANY, _TITLE_("about"), wxDefaultPosition, wxSize(510,340), wxCLIP_CHILDREN | wxDEFAULT_DIALOG_STYLE | wxTAB_TRAVERSAL)
   , logo(load_resource_image(_("about")))
 {
+  // Setsmith: the logo is pixel art, shown at exactly double size so the pixels stay sharp
+  if (logo.Ok()) logo = Bitmap(logo.ConvertToImage().Scale(logo.GetWidth() * 2, logo.GetHeight() * 2, wxIMAGE_QUALITY_NEAREST));
   // init controls
   wxControl* ok_button = new HoverButton(this, wxID_OK, _("btn_ok"));
   wxSize bs = ok_button->GetSize(), ws = GetClientSize();
@@ -44,7 +46,7 @@ void AboutWindow::draw(DC& dc) {
   dc.SetBrush(theme::panel());
   dc.DrawRectangle(0, 0, ws.GetWidth(), ws.GetHeight());
   // draw logo
-  dc.DrawBitmap(logo,  (ws.GetWidth() -  logo.GetWidth()) / 2, 5);
+  dc.DrawBitmap(logo,  (ws.GetWidth() -  logo.GetWidth()) / 2, 14);
   int x = 34, y = 110;
   // version
   dc.SetTextForeground(theme::accent());

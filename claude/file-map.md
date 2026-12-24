@@ -13,7 +13,7 @@ The places where Setsmith differs from upstream. Use `git diff upstream/master..
 | `tools/slim-test.mse-set`, `slim-test.reference.txt` | Seven test cards and their render hashes |
 | `tools/frames-test.mse-set`, `frames-test.reference.txt` | Saga, DFC, adventure, borderless and etched foil test cards and their render hashes |
 | `Board.bat`, `claude/board.md` | Task board, one Markdown file (format `../claude/kit/board/README.md`); the bat opens it. |
-| `tools/make-icon.ps1`, `tools/icon-pixels.txt` | Writes the app and set file icons from pixel art kept as text (one letter per pixel) |
+| `tools/make-icon.ps1`, `tools/icon-pixels.txt` | Writes the app and set file icons and the logo (`resource/about.png`) from pixel art kept as text (one letter per pixel) |
 | `tools/uvs-test.mse-set`, `uvs-test.reference.txt` | UniVersus test cards (generated art) and their render hashes |
 | `tools/make-uvs-assets.ps1` | Draws the UVS frame PNGs except the stat digits (boxes, shields, labels, icons, Character theme panels) into `templates/` |
 | `tools/extract-uvs-symbols.ps1` | Cuts the 13 resource symbols (circle + attuned) from the How to Play PDF into `sym-*.png` |

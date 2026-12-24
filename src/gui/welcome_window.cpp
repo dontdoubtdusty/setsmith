@@ -274,7 +274,10 @@ void WelcomeWindow::draw(wxGraphicsContext& gc) {
   gc.DrawRectangle(0, header - 1, W, 1);
   if (logo.Ok()) {
     double lh = FromDIP(38), lw = logo.GetWidth() * lh / logo.GetHeight();
-    gc.DrawBitmap(logo, margin - FromDIP(6), (header - lh) / 2, lw, lh);
+    // pixel art: keep it sharp when it is drawn at a whole multiple of its size
+    if ((int)lh % logo.GetHeight() == 0) gc.SetInterpolationQuality(wxINTERPOLATION_NONE);
+    gc.DrawBitmap(logo, margin - FromDIP(6), (header - (int)lh) / 2, lw, lh);
+    gc.SetInterpolationQuality(wxINTERPOLATION_DEFAULT);
   }
   // Window buttons at the far right: full screen, plus minimize and close while full screen
   int is = FromDIP(34), right = ws.x - FromDIP(16);

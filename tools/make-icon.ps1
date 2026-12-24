@@ -1,4 +1,5 @@
-# Builds Setsmith's icons into resource\icon: app.ico (the exe and window icon) and set.ico (set files).
+# Builds Setsmith's icons into resource\icon: app.ico (the exe and window icon) and set.ico (set files),
+# and the logo resource\about.png (the app icon and the name, 38 px high; the About window doubles it).
 #   app.ico: three fanned cards, the front one white with a gold diamond, like an old Windows icon.
 #   set.ico: a page with a folded corner and the same cards on it.
 # The drawings are pixel art in icon-pixels.txt: edit the letters there and run this again.
@@ -85,10 +86,27 @@ function Write-Ico($art, [string]$icon, [string]$path) {
   "wrote $path ($((Get-Item $path).Length) bytes)"
 }
 
+# The 32 px app icon with "Setsmith" beside it, in unsmoothed Tahoma Bold: white with a gold edge.
+function Write-Logo($art, [string]$path) {
+  $bmp = New-Object Drawing.Bitmap 152, 38, ([Drawing.Imaging.PixelFormat]::Format32bppArgb)
+  $g = [Drawing.Graphics]::FromImage($bmp)
+  $g.TextRenderingHint = 'SingleBitPerPixelGridFit'
+  $font = New-Object Drawing.Font "Tahoma", 24, ([Drawing.FontStyle]::Bold), ([Drawing.GraphicsUnit]::Pixel)
+  $format = [Drawing.StringFormat]::GenericTypographic
+  $y = [int]((38 - $font.GetHeight($g)) / 2)
+  $edge = New-Object Drawing.SolidBrush ([Drawing.ColorTranslator]::FromHtml("#b06008"))
+  $g.DrawString("Setsmith", $font, $edge, [single]43, [single]($y + 1), $format)
+  $g.DrawString("Setsmith", $font, [Drawing.Brushes]::White, [single]42, [single]$y, $format)
+  $g.DrawImage($art["app 32"], 2, 3, 32, 32)
+  $g.Dispose(); $bmp.Save($path, [Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+  "wrote $path"
+}
+
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $art = Read-Art (Join-Path $PSScriptRoot "icon-pixels.txt")
 Write-Ico $art "app" (Join-Path $OutDir "app.ico")
 Write-Ico $art "set" (Join-Path $OutDir "set.ico")
+Write-Logo $art (Join-Path $OutDir "..\about.png")
 
 if ($Preview) {
   # Preview sheet: both icons at 64, 48, 32, 24 and 16 px on a dark and a light background.

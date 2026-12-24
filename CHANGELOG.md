@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.4 (2026-12-23)
+- New logo on the home screen and in the About window, to match the new icon.
+
 ## 0.1.3 (2026-12-23)
 - New icon in the style of old Windows programs: three fanned cards with a gold diamond. Saved sets get a matching page icon.
 
