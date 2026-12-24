@@ -2,26 +2,25 @@
 
 Procedure: root `claude/checkup.md`. Numbers measured on the owner's PC.
 
-## Baseline (2026-12-07, version 0.1.1)
+## Baseline (2026-12-24, version 0.3.3; last run 2026-12-07, 0.1.1)
 
-| Number | Value | How measured |
-|---|---|---|
-| Source code | 53,676 lines in 292 files (`src/`, .cpp/.hpp/.h) | `git ls-files src` + `wc -l` |
-| Biggest file | `src/gui/value/text.cpp`, 1,533 lines | same |
-| Next biggest | `render/text/viewer.cpp` 912, `script/parser.cpp` 902, `gui/set/window.cpp` 858 | same |
-| PowerShell tools | 2,201 lines | `git ls-files *.ps1` |
-| Installed copy (`Setsmith App`) | 269 MB: templates 227 MB, exe 7.3 MB, 35 DLLs | `du` after `Build Setsmith.bat` |
-| DLLs the program loads | 18 of the 35 copied (the other 17 are 15 MB) | `objdump -p` import walk from both exes |
-| Build type | Release | `CMakeCache.txt` |
-| Compiler warnings | 58 on a full clean build (all in upstream code) | clean build in a scratch folder, 165 s on 6 cores |
-| Render tests | all same (slim, frames, uvs) | `tools\check.ps1` |
-| GUI start-up errors | none | `tools\check.ps1` |
-| Start-up (`--version`) | avg 0.14 s, p90 0.15, worst 0.15, 13 MB | `tools\bench.ps1`, 5 runs |
-| Export slim-test (7 Magic cards) | avg 2.10 s, p90 2.17, worst 2.17, 59 MB | same |
-| Export frames-test | avg 3.62 s, p90 4.24, worst 4.24, 97 MB | same |
-| Export uvs-test (6 cards) | avg 3.15 s, p90 3.17, worst 3.17, 40 MB | same |
+| Number | Value | Last run | How measured |
+|---|---|---|---|
+| Source code | 53,864 lines in 294 files | 53,676 in 292 | `git ls-files src` + `wc -l` |
+| Biggest files | `gui/value/text.cpp` 1,533, `render/text/viewer.cpp` 942, `script/parser.cpp` 902, `gui/set/window.cpp` 872 | 1,533 / 912 / 902 / 858 | same |
+| PowerShell tools | 2,959 lines | 2,201 | `git ls-files *.ps1` |
+| Installed copy (`Setsmith App`) | 269 MB, exe 7.3 MB, 35 DLLs | same | `du` |
+| Build type | Release | Release | |
+| Compiler warnings | 54 on a full clean build | 54 after fixes | clean build in a scratch folder, 136 s on 6 cores |
+| check.ps1 | ALL CHECKS PASSED (renders, settings 10 tests, GUI start) | passed | |
+| card-test.ps1 | OK, 29 tests | not there yet | |
+| Start-up (`--version`) | avg 0.06 s, worst 0.07, 13 MB | 0.14 / 0.15 | `tools\bench.ps1`, 5 runs |
+| Export slim-test (7 Magic cards) | avg 1.95 s, worst 1.97, 59 MB | 2.10 / 2.17 | same |
+| Export frames-test | avg 3.32 s, worst 3.36, 97 MB | 3.62 / 4.24 | same |
+| Export uvs-test (6 cards) | avg 3.08 s, worst 3.09, 40 MB | 3.15 / 3.17 | same |
 
-Not measured: GUI frame times while editing (the bench is CLI only), set open time in the GUI.
+Not measured: GUI frame times while editing, set open time in the GUI.
+Run card-test.ps1 on its own: beside check.ps1 and another build, one Saga test failed; alone it passes.
 
 ## Open list (ranked)
 
@@ -30,10 +29,11 @@ Not measured: GUI frame times while editing (the bench is CLI only), set open ti
 3. **Warnings worth a look (upstream code):** 2 maybe-uninitialized (`script/parser.cpp`, boost tribool), 3 narrowing into a 26-bit field (`script/script.cpp`; a script with over 67 million constants would wrap), 1 memset on a non-trivial type (`gfx/color.cpp`). Low real risk.
 4. **Deprecated calls (14):** `wxFileName::Normalize()` without flags, old Hunspell `spell`/`suggest`, old `tr()` overloads, `SetClippingRegion(wxRegion)`. They still build with wxWidgets 3.2; they break on the next major update.
 5. **Speed:** exporting about 0.5 s a card in the CLI, most of it loading templates (see the 2026-11-22 speed pass). No new waste found; the next gain would be the card render itself (0.3 to 0.7 s at zoom 2), not measured in detail yet.
-6. **90 TODO/FIXME notes**, all inherited from upstream; none added by Setsmith.
+6. **79 TODO/FIXME lines in `src/`** (90 at the last run).
 
 ## Log
 
 | Date | Version | Parts | Fixed | Worst finding |
 |---|---|---|---|---|
 | 2026-12-07 | 0.1.1 | bloat, health, speed (first run; added `tools\bench.ps1`) | 4 unused variables removed (`spec_sort.cpp` x2, `keyword.cpp`, `win32_cli_wrapper.cpp`): 58 warnings to 54 | 17 unused DLLs (15 MB) in the installed copy |
+| 2026-12-24 | 0.3.3 | bloat, health, speed | nothing zero-risk found | still the 17 unused DLLs; no new finding, nothing slower |
