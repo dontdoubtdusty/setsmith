@@ -13,9 +13,13 @@ $ErrorActionPreference = "Stop"
 $root = Join-Path ([IO.Path]::GetTempPath()) ("setsmith-card-test-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
 New-Item -ItemType Directory $root | Out-Null
 
-# Setsmith rewrites its settings on every run: keep a copy, and check the file at the end.
+# Setsmith rewrites its settings on every run: work with a copy, and check at the end that the real file is whole.
 $settings = Join-Path $env:APPDATA "Setsmith\setsmith.config"
 if (Test-Path $settings) { Copy-Item $settings (Join-Path $root "setsmith.config") }
+$oldUserDir = $env:SETSMITH_USER_DIR
+$env:SETSMITH_USER_DIR = Join-Path $root "settings"
+New-Item -ItemType Directory $env:SETSMITH_USER_DIR | Out-Null
+if (Test-Path $settings) { Copy-Item $settings $env:SETSMITH_USER_DIR }
 
 # Shared by the three groups, which run at the same time.
 $common = {
@@ -140,6 +144,7 @@ $jobs = @(foreach ($g in @{ magic = $magic; dfc = $dfc; uvs = $uvs }.GetEnumerat
 $null = Wait-Job $jobs
 $out = @(foreach ($j in $jobs) { try { Receive-Job $j -ErrorAction Stop } catch { "FAILED  a test group stopped: $_" } })
 Remove-Job $jobs
+$env:SETSMITH_USER_DIR = $oldUserDir
 $copy = Join-Path $root "setsmith.config"
 if (Test-Path $copy) {
   $same = [Math]::Abs(@(Get-Content $settings).Count - @(Get-Content $copy).Count) -le 20

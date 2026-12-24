@@ -15,11 +15,16 @@
 #include <data/word_list.hpp>
 #include <util/reflect.hpp>
 #include <util/platform.hpp>
+#include <util/error.hpp>
+#include <util/file_utils.hpp>
 #include <util/io/reader.hpp>
 #include <util/io/writer.hpp>
 #include <util/delayed_index_maps.hpp>
 #include <wx/filename.h>
 #include <wx/wfstream.h>
+#include <wx/mstream.h>
+#include <wx/file.h>
+#include <wx/log.h>
 #include <wx/stdpaths.h>
 
 // ----------------------------------------------------------------------------- : Extra types
@@ -212,7 +217,9 @@ IndexMap<FieldP,ValueP>& Settings::exportOptionsFor(const ExportTemplate& export
 
 /// Retrieve the directory to use for settings and other data files
 String user_settings_dir() {
-  String dir = wxStandardPaths::Get().GetUserDataDir();
+  // Setsmith: test runs point this somewhere else, so they never touch the real settings
+  String dir;
+  if (!wxGetEnv(_("SETSMITH_USER_DIR"), &dir) || dir.empty()) dir = wxStandardPaths::Get().GetUserDataDir();
   if (!wxDirExists(dir)) wxMkdir(dir);
   return dir + _("/");
 }
@@ -256,22 +263,72 @@ void Settings::clear() {
   export_options.clear();
 }
 
+// Setsmith: how long to wait for another program (often a second Setsmith) to let go of the settings file
+const int SETTINGS_FILE_TRIES = 100;
+const int SETTINGS_FILE_WAIT  = 20; // milliseconds between tries
+
 void Settings::read() {
   // clear current settings, otherwise we duplicate vector elements
   clear();
   // (re)load settings
   String filename = settingsFile();
+  could_not_read = false;
   if (wxFileExists(filename)) {
     // settings file not existing is not an error
-    wxFileInputStream file(filename);
-    if (!file.Ok()) return; // failure is not an error
+    wxFile opened;
+    {
+      wxLogNull no_log;
+      for (int i = 0; !opened.Open(filename) && i < SETTINGS_FILE_TRIES; ++i) wxMilliSleep(SETTINGS_FILE_WAIT);
+    }
+    if (!opened.IsOpened()) {
+      // Setsmith: go on with default settings, but never save those over the file
+      could_not_read = true;
+      queue_message(MESSAGE_WARNING, _("The settings file could not be read, so this run uses the default settings and does not save them:\n") + filename);
+      return;
+    }
+    wxFileInputStream file(opened);
     Reader reader(file, nullptr, filename);
     reader.handle_greedy(*this);
   }
 }
 
+// Setsmith: put a finished file in the place of another in one step, so nobody ever sees half a file.
+// wxRenameFile will not do: on Windows it copies when the target exists.
+static bool replace_file(const String& from, const String& to) {
+  #ifdef __WXMSW__
+    return MoveFileEx(from.wc_str(), to.wc_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+  #else
+    return wxRename(from, to) == 0;
+  #endif
+}
+
+// Setsmith: writes a temporary file and swaps it in when it is complete. If anything fails, the old file stays.
 void Settings::write() {
-  wxFileOutputStream file(settingsFile());
-  Writer writer(file, app_version);
-  writer.handle(*this);
+  if (could_not_read) return;
+  wxMemoryOutputStream data;
+  {
+    Writer writer(data, app_version);
+    writer.handle(*this);
+  }
+  wxLogNull no_log;
+  String filename = settingsFile();
+  String temp     = filename + String::Format(_(".%lu.tmp"), wxGetProcessId()); // each Setsmith has its own
+  size_t size = data.GetLength();
+  wxFile file;
+  bool ok = file.Create(temp, true)
+         && file.Write(data.GetOutputStreamBuffer()->GetBufferStart(), size) == size
+         && file.Flush();
+  ok = file.Close() && ok;
+  if (ok) {
+    // the swap fails while another program has the file open
+    ok = replace_file(temp, filename);
+    for (int i = 0; !ok && i < SETTINGS_FILE_TRIES; ++i) {
+      wxMilliSleep(SETTINGS_FILE_WAIT);
+      ok = replace_file(temp, filename);
+    }
+  }
+  if (!ok) {
+    remove_file(temp);
+    queue_message(MESSAGE_WARNING, _("The settings could not be saved, the old settings file was kept:\n") + filename);
+  }
 }

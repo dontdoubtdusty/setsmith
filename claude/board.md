@@ -8,7 +8,6 @@
 - **Test: load art on a full-art UVS Character** [High, UVS]: Character shading moved to a non-editable field so the art box is clickable; card type is now the footer type text on every card (0.1.1; clicking it was checked in the GUI on 2026-12-07). Left: make a new card a Character from the footer and load art.
 
 ## Up next
-- **Settings file can be cut short** [High, Bug]: On 2026-12-23 `%APPDATA%\Setsmith\setsmith.config` lost about 1,450 lines (auto-replace entries) while two sessions ran Setsmith at the same time; restored from a backup. Every Setsmith exit rewrites the file in place (`Settings::write()` in `src/data/settings.cpp`). `/card` runs now wait for each other, but the open editor can still clash. Likely fix: write to a temporary file, then swap it in.
 - **Phase 3: portable package** [Packaging]: Done on this PC (2026-12-07): Build Setsmith.bat makes the Setsmith App folder next to the repo, with Desktop and Start menu shortcuts. Left: a zip for other PCs, with a note on the required card fonts (Beleren, MPlantin, Relay, UVS fonts). Test on a clean PATH.
 - **Playtest with the crew** [Playtest]: Not playtested by the personas yet (2026-12-09). It's an editor, so the ones that fit: Lost Larry, Chaos Chick, Contrast Connie, Jimmy Reddit (`claude/kit/playtest/` at the root, "playtest as <persona>"); reports to `claude/playtests/`.
 

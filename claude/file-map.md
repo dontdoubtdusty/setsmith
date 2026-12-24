@@ -6,7 +6,8 @@ The places where Setsmith differs from upstream. Use `git diff upstream/master..
 
 | File | Purpose |
 |---|---|
-| `tools/check.ps1` | Build, render test and GUI smoke test |
+| `tools/check.ps1` | Build, render test, settings test and GUI smoke test |
+| `tools/settings-test.ps1` | Tests that the settings file stays whole when several Setsmiths close at once (about 15 s, part of `check.ps1`); ends in `SETTINGS OK` |
 | `tools/make-slim-data.ps1` | Copies M15, planeswalker, token and blend packages into `build/data` |
 | `tools/make-station-assets.ps1` | Draws the station badge and band PNGs into `templates/setsmith-station.mse-include` |
 | `tools/make-m15-hd.ps1` | Builds the 744 x 1039 M15 frames, crowns, P/T boxes and blend masks from the pack's layer kit (run by `make-slim-data.ps1`) |

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1 (2026-12-23)
+- Fixed: your settings (columns, auto-replace list, recent sets) could be cut short or lost when two copies of Setsmith closed at the same moment.
+
 ## 0.3.0 (2026-12-23)
 - A whole new look, like a friendly old PC: teal desktop, grey beveled windows with coral title bars, and pixel-art toolbar icons.
 - The home screen shows bigger set pictures, tabs per game, a Last opened window with a Continue button, and recent sets on a taskbar.

@@ -190,6 +190,8 @@ public:
   void write();
   
 private:
+  /// Setsmith: the settings file exists but could not be opened, so it must not be overwritten
+  bool could_not_read = false;
   /// Name of the settings file
   String settingsFile();
   /// Clear settings before reading them

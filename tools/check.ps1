@@ -12,7 +12,8 @@
        (regenerate them on purpose when the UVS frame changes, and say so in the commit).
      - tools/hyphen-test.mse-set: a UniVersus name with a word too long for one line, split with a hyphen.
   3. Launches the GUI for a few seconds outside MSYS2 and fails if it prints any error.
-  Exits 0 only if all three pass.
+  4. Runs tools/settings-test.ps1 (the settings file stays whole), next to the render test.
+  Exits 0 only if all four pass. All runs use a copy of the settings, never the real ones.
 
   The reference hashes depend on the fonts installed on this PC, so they're only valid here.
 #>
@@ -41,10 +42,19 @@ if (($buildLog | Select-Object -Last 1) -ne "EXIT=0") { "BUILD FAILED"; exit 1 }
 # Run the next steps the way a user would: no MSYS2 folders on PATH.
 $env:PATH = "C:\Windows\system32;C:\Windows"
 
+# 4. Settings test, started here so it runs while the cards are drawn. It must end before the GUI check, which looks
+# for a running Setsmith.
+$settingsTest = Start-Job { param($script) & "$PSHOME\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $script } -ArgumentList (Join-Path $PSScriptRoot "settings-test.ps1")
+
 # 2. Render test
 "== render test"
 $out = Join-Path ([IO.Path]::GetTempPath()) ("mse-slim-check-" + [guid]::NewGuid().ToString("N").Substring(0,8))
 New-Item -ItemType Directory $out | Out-Null
+# Work with a copy of the settings, so the real ones are never touched.
+$env:SETSMITH_USER_DIR = Join-Path $out "settings"
+New-Item -ItemType Directory $env:SETSMITH_USER_DIR | Out-Null
+$settings = Join-Path $env:APPDATA "Setsmith\setsmith.config"
+if (Test-Path $settings) { Copy-Item $settings $env:SETSMITH_USER_DIR }
 # Each test set has a <name>.reference.txt with the expected image hashes.
 foreach ($test in "slim-test", "frames-test", "uvs-test", "hyphen-test") {
   Push-Location $build
@@ -59,6 +69,11 @@ foreach ($test in "slim-test", "frames-test", "uvs-test", "hyphen-test") {
   }
 }
 "rendered images: $out"
+
+"== settings test"
+$null = Wait-Job $settingsTest -Timeout 120
+$lines = @(Receive-Job $settingsTest); $lines; Remove-Job $settingsTest -Force
+if (-not ($lines -match "^SETTINGS OK")) { "SETTINGS TEST FAILED"; $fail = $true }
 
 # 3. GUI start, with a copy of the test set open so every tab of the set window gets built
 "== gui start (test set open)"

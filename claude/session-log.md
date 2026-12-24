@@ -2,6 +2,14 @@
 
 Newest first. Keep each entry short: what changed, what was verified, what's next.
 
+## 2026-12-23 (0.3.1: settings file fix)
+
+- **Cause:** `Settings::write()` emptied `setsmith.config` and then wrote it line by line, at every exit. Another Setsmith could read the half-written file and save the short version. Reproduced with overlapping runs: 74,065 characters became 413 for good. That this is what hit the owner's file fits, but is not proven.
+- **Fix:** write to `setsmith.config.<process id>.tmp`, then swap it in one step, waiting up to 2 seconds if another program holds the file; on failure the old file stays. A file that cannot be read at start is never overwritten with defaults.
+- **Tests:** new `tools/settings-test.ps1`, part of `check.ps1`. `SETSMITH_USER_DIR` points Setsmith at another settings folder; `check.ps1` and `card-test.ps1` use it.
+- **Verified:** the settings test fails on the old code and passes on the new (8 of 8, several runs); `check.ps1` passed with all 21 renders identical; `card-test.ps1` 22 of 22; the real settings file did not change. The Linux branch of the swap was not compiled or run.
+- **For the owner:** with two Setsmiths open, the last one to close still wins, so the other's settings changes are lost. Should command-line runs save settings at all?
+
 ## 2026-12-23 (0.3.0: Old PC look)
 
 - **New look:** the owner picked "Old PC" from four mockups (`study/ui-redesign/mockups/`). Home screen, editor, list, icons, About and dialogs redone; new `window_box.*`.
