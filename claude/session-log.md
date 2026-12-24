@@ -6,6 +6,7 @@ Newest first. Keep each entry short: what changed, what was verified, what's nex
 
 - **Change:** the owner decided command-line runs save no settings (`MSE::OnExit` in `src/main.cpp`). `SETSMITH_TEST_SAVE` turns saving on for `settings-test.ps1` only.
 - **Verified:** two new checks in `settings-test.ps1` fail on 0.3.1 and pass now (10 of 10); `check.ps1` passed with all 21 renders identical; `card-test.ps1` 22 of 22; closing the home screen and the editor still saves (tried by script).
+- **Next:** a new session drafts a mini set of Dotburg cards as a test of `/card` (`study/dotburg-set/brief.md`). Rerun `tools/linux/setup.sh` in the cloud once; neither settings fix was tried on Linux.
 
 ## 2026-12-23 (0.3.1: settings file fix)
 
