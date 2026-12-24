@@ -2,6 +2,15 @@
 
 Newest first. Keep each entry short: what changed, what was verified, what's next.
 
+## 2026-12-23 (0.2.0: better /card)
+
+- **Speed:** `--export-images` takes `--card N`; `card.ps1` draws only the new card. A redo in a 16-card set went from 40 to 47 s to about 5 s (three runs each), and the PNG is byte-identical.
+- **Skill:** short `SKILL.md`, one guide per game in `reference/`, design steps, `card-check.ps1` (warnings only), `card-find.ps1` (similar real cards, PC only). A redo keeps back art, cutout and artist credit; `/card` runs wait for each other.
+- **Corrected:** `uvs-study.md` section 5 and `uvs-research.md` (Battra Arrives: the owner still has to check the official list).
+- **Verified:** `card-test.ps1` 22 of 22 (the old script fails on back art, artist, apostrophes and cutout); `check.ps1` passed with all 21 renders identical, in a separate copy without the UI redesign's changes. Six practice cards remade in `Setsmith Cards\Practice` (round 2); side by side in `study/card-skill/rounds-1-and-2-*.png`. Not run on Linux: only `adapt.py` was tried.
+- **Finding:** Setsmith adds most Magic reminder texts itself, but not for scry, menace and prowess; typing the others prints them twice. The checker warns.
+- **Next:** the owner judges round 2. The settings file bug is on the board. The UI redesign session does the shared build and takes 0.3.0.
+
 ## 2026-12-23 (0.1.3 and 0.1.4: new icon and logo)
 
 - **Icon:** three fanned cards (teal, coral, white with a gold diamond) as Windows 95-style pixel art; set files get a page with a folded corner and the same cards. The pixels are text in `tools/icon-pixels.txt`, turned into `.ico` files by `tools/make-icon.ps1`. The owner turned down four Gemini pictures as "too AI". The logo (`resource/about.png`, home screen and About) is the icon plus the name in unsmoothed Tahoma Bold, written by the same script (0.1.4). The editor's header band still draws the old gold diamond in code (`header_bar.cpp`).

@@ -10,6 +10,7 @@
 #include <util/io/package_manager.hpp>
 #include <util/spell_checker.hpp>
 #include <data/game.hpp>
+#include <data/card.hpp>
 #include <data/set.hpp>
 #include <data/settings.hpp>
 #include <data/locale.hpp>
@@ -144,6 +145,7 @@ int MSE::OnRun() {
           cli << _("\n         \tExport the cards in a set to image files,");
           cli << _("\n         \tIMAGE is the same format as for 'export all card images'.");
           cli << _("\n         \tAdd ") << BRIGHT << _("--zoom N") << NORMAL << _(" to scale the images (default: the stylesheet's export zoom).");
+          cli << _("\n         \tAdd ") << BRIGHT << _("--card N") << NORMAL << _(" to export only the Nth card of the set (1 is the first).");
           cli << _("\n\n  ") << BRIGHT << _("--cli") << NORMAL << _(" [")
                              << PARAM << _("FILE") << NORMAL << _("] [")
                              << BRIGHT << _("--quiet") << NORMAL << _("] [")
@@ -197,6 +199,16 @@ int MSE::OnRun() {
             double z;
             if (args[i] == _("--zoom") && args[i + 1].ToDouble(&z) && z > 0) export_zoom_override = z;
           }
+          // Setsmith: optional "--card N" draws only the Nth card. The whole set is still loaded, so its number stays right.
+          vector<CardP> cards = set->cards;
+          for (size_t i = 2; i < args.size(); ++i) {
+            if (args[i] != _("--card")) continue;
+            long n;
+            if (i + 1 >= args.size() || !args[i + 1].ToLong(&n) || n < 1 || n > (long)set->cards.size()) {
+              throw Error(String::Format(_("--card needs a number from 1 to %d"), (int)set->cards.size()));
+            }
+            cards = { set->cards[n - 1] };
+          }
           // path
           String out = args.size() >= 3 && !starts_with(args[2], _("--"))
             ? args[2]
@@ -210,7 +222,7 @@ int MSE::OnRun() {
             out = out.substr(pos + 1);
           }
           // export
-          export_images(set, set->cards, path, out, CONFLICT_NUMBER_OVERWRITE);
+          export_images(set, cards, path, out, CONFLICT_NUMBER_OVERWRITE);
           return EXIT_SUCCESS;
         } else if (args[0] == _("--export")) {
           if (args.size() < 2) {

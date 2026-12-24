@@ -23,7 +23,11 @@ The places where Setsmith differs from upstream. Use `git diff upstream/master..
 | `claude/uvs-research.md` | UVS rules engine, gameplay, publisher design thinking, current state of the game (2026-12), and notes for a future UVS client of our own |
 | `cards/` | Cards made in cloud sessions (sets and PNGs, public) |
 | `tools/linux/` | Card making on Linux for cloud sessions: `README.md` (saving the setup), `setup.sh` (packages, build, pinned M15 pack, template data, in `/opt/setsmith`), `card.sh` (runs `card.ps1`), `adapt.py` (Linux edits to copies of the PowerShell tools), `rgba.py` (PNG fix), `compat.cmake` (Windows type names) |
-| `tools/card.ps1`, `.claude/skills/card/SKILL.md` | `/card` skill: adds or replaces one card in `Documents\Setsmith Cards\Claude Magic/UVS.mse-set` and renders its PNG (uses `setsmith.com --export-images --zoom`) |
+| `tools/card.ps1`, `.claude/skills/card/SKILL.md` | `/card` skill: adds or replaces one card in `Documents\Setsmith Cards\Claude Magic/UVS.mse-set` and renders only its PNG (uses `setsmith.com --export-images --zoom --card N`) |
+| `.claude/skills/card/reference/magic.md`, `uvs.md` | One guide per game for `/card`: fields, balance numbers, wording, templates. Our own wording only, no card data |
+| `tools/card-check.ps1` | Warnings about stats, missing fields and old wording, printed by `card.ps1` before it draws. Never blocks |
+| `tools/card-find.ps1` | Finds real cards like a planned one. Reads `study/`, so it works on this PC only |
+| `tools/card-test.ps1` | Tests the three scripts above on throwaway sets (under a minute); ends in `CARD TOOLS OK` |
 
 ## UniVersus template (fork only, spec: `claude/uvs-template.md`)
 

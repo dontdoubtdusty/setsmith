@@ -18,7 +18,10 @@
 
   -Art crops the image to the art box's shape (center crop) and stores it in the set.
   -Art2 does the same for the second image (the back face of a double-faced card).
-  Without them, a replaced card keeps its old art and a new card has none.
+  Without them, a replaced card keeps its old art, cutout, popout art and artist credit; a new card has none.
+  A new -Art drops the old cutout and popout art, because they were cut to fit the old picture.
+
+  Runs card-check.ps1 first, which prints "check:" lines about stats and wording. They never stop the card.
 
   Prints "png: <path>" and "set: <path>". Exit 1 on errors or if Setsmith printed messages.
 #>
@@ -69,10 +72,15 @@ function Split-SetText([string]$text) {
 }
 
 # Reads a top-level field ("<tab>key: value") from a card block, or "" if missing.
+# Setsmith itself saves "image 2" as "image_2", so both spellings count.
 function Get-Field($block, [string]$key) {
-  foreach ($l in $block) { if ($l -match "^`t$([regex]::Escape($key)):\s*(.*)$") { return $Matches[1].Trim() } }
+  $pattern = "^`t$([regex]::Escape($key) -replace '\\ ', '[ _]'):\s*(.*)$"
+  foreach ($l in $block) { if ($l -match $pattern) { return $Matches[1].Trim() } }
   return ""
 }
+
+# Name in a form that can be compared: Setsmith saves a straight apostrophe as a curly one.
+function Get-PlainName($block) { return (Get-Field $block "name") -replace "[$([char]0x2018)$([char]0x2019)]", "'" }
 
 # Shape (width / height) of the art box for this card, from the stylesheet and card type.
 function Get-ArtAspect($block, [string]$setStyle) {
@@ -127,6 +135,7 @@ foreach ($l in ([IO.File]::ReadAllText((Resolve-Path $CardFile)) -replace "`r", 
 }
 $name = Get-Field $block "name"
 if (-not $name) { throw "The card file has no 'name:' line." }
+try { & (Join-Path $PSScriptRoot "card-check.ps1") -Game $Game -CardFile $CardFile } catch { "check: the checker failed: $_" }
 
 # Gold cards (two or more colors in the cost, hybrid pairs not counted) on the default frame get the
 # Spock look: M15 Altered, plus the smooth borderless crown when legendary.
@@ -144,59 +153,54 @@ if ($Game -eq "magic" -and -not (Get-Field $block "stylesheet")) {
 # 3. Find a card with the same name to replace.
 #    With -Variant N, the Nth card with that name (none yet means a new card).
 $index = -1
-$same = @(for ($i = 0; $i -lt $parts.cards.Count; $i++) { if ((Get-Field $parts.cards[$i] "name") -eq $name) { $i } })
+$same = @(for ($i = 0; $i -lt $parts.cards.Count; $i++) { if ((Get-PlainName $parts.cards[$i]) -eq (Get-PlainName $block)) { $i } })
 if ($Variant -gt 0) { if ($same.Count -ge $Variant) { $index = $same[$Variant - 1] } }
 elseif ($same.Count -gt 0) { $index = $same[-1] }
 
-# 4. Art: crop a new image into the set, or keep the replaced card's image. "image 2" is the back face.
-$block = [Collections.Generic.List[string]]($block | Where-Object { $_ -notmatch "^`timage( 2)?:" })
+# 4. Art: crop a new image into the set, or keep what the replaced card had. "image 2" is the back face.
+$old = if ($index -ge 0) { $parts.cards[$index] } else { @() }
+$block = [Collections.Generic.List[string]]($block | Where-Object { $_ -notmatch "^`t(image|image[ _]2|cutout|mainframe[ _]image|mainframe[ _]image[ _]2):" })
 $aspect = Get-ArtAspect $block $setStyle
-foreach ($pair in @(@("image", $Art), @("image 2", $Art2))) {
-  $field, $src = $pair
-  if ($src) {
+# Each picture with the fields that belong to it: layers cut from the same picture, and its artist.
+foreach ($pic in @(
+    @{ field = "image";   src = $Art;  layers = "cutout", "mainframe image"; credit = "illustrator", "credit" },
+    @{ field = "image 2"; src = $Art2; layers = @("mainframe image 2");      credit = @("illustrator 2") })) {
+  if ($pic.src) {
     $n = 1; while (Test-Path (Join-Path $setDir "image$n")) { $n++ }
-    Save-CroppedArt $src $aspect (Join-Path $setDir "image$n")
-    $block.Add("`t${field}: image$n")
-  } elseif ($index -ge 0) {
-    $old = Get-Field $parts.cards[$index] $field
-    if ($old) { $block.Add("`t${field}: $old") }
+    Save-CroppedArt $pic.src $aspect (Join-Path $setDir "image$n")
+    $block.Add("`t$($pic.field): image$n")
+    foreach ($f in $pic.layers) { if (Get-Field $old $f) { "dropped: $f (it was cut to fit the old art)" } }
+  } else {
+    foreach ($f in @($pic.field) + $pic.layers + $pic.credit) {
+      $value = Get-Field $old $f
+      if ($value -and -not (Get-Field $block $f)) { $block.Add("`t${f}: $value") }
+    }
   }
 }
-if ($index -ge 0) { $parts.cards[$index] = $block; "replaced: $name" } else { $parts.cards.Add($block); "added: $name" }
+if ($index -ge 0) { $parts.cards[$index] = $block; "replaced: $name" }
+else { $parts.cards.Add($block); $index = $parts.cards.Count - 1; "added: $name" }
 
-# 5. Render this card from a copy of the whole set, so its collector number counts the other cards.
-#    The copy marks the card with a note; the filename template names it "card" and every other card "skip".
-#    (An empty filename for the others is not an option: the exporter hangs on it.)
-$renderDir = Join-Path $work "render"
-Copy-Item $setDir $renderDir -Recurse
-$marked = New-Object Collections.Generic.List[string]
-$inNotes = $false
-foreach ($l in $block) {
-  if ($l -match "^`tnotes:") { $inNotes = $true; continue }
-  if ($inNotes -and $l -match "^`t`t") { continue }
-  $inNotes = $false; $marked.Add($l)
-}
-$marked.Add("`tnotes: setsmith-render-target")
-$renderCards = @($parts.cards | ForEach-Object { if ([object]::ReferenceEquals($_, $block)) { ,$marked } else { ,$_ } })
-$full = (@($parts.head) + @($renderCards | ForEach-Object { $_ }) + @($parts.tail)) -join "`n"
-[IO.File]::WriteAllText((Join-Path $renderDir "set"), $full + "`n", $utf8)
+# 5. Write the set and draw only this card. The whole set is loaded, so its collector number counts the other cards.
+$all = @($parts.head) + @($parts.cards | ForEach-Object { $_ }) + @($parts.tail)
+[IO.File]::WriteAllText((Join-Path $setDir "set"), ($all -join "`n") + "`n", $utf8)
 $outDir = Join-Path $work "out"
 # Magic layouts are 375 units wide: zoom 4 is 1500 px, which keeps thin lines in the art whole.
 $zoom = if ($Game -eq "magic") { "4" } else { "1" }
-# Windows PowerShell 5.1 does not escape quotes for native programs, hence the \".
-$template = Join-Path $outDir '{if card.notes == \"setsmith-render-target\" then \"card\" else \"skip\"}.png'
+$rendered = Join-Path $outDir "card.png"
 $oldPath = $env:PATH
 $env:PATH = "C:\Windows\system32;C:\Windows"
 Push-Location (Split-Path $exe)
-$msgs = & $exe --export-images $renderDir $template --zoom $zoom 2>&1
+# One Setsmith at a time: each one rewrites the settings file when it ends, and two at once can cut it short.
+$lock = New-Object Threading.Mutex $false, "setsmith-command-line"
+try { [void]$lock.WaitOne() } catch [Threading.AbandonedMutexException] { }
+try { $msgs = & $exe --export-images $setDir $rendered --zoom $zoom --card ($index + 1) 2>&1 } finally { $lock.ReleaseMutex(); $lock.Dispose() }
 Pop-Location
 $env:PATH = $oldPath
-$rendered = Join-Path $outDir "card.png"
 if (-not (Test-Path $rendered)) { $msgs; throw "Setsmith did not produce an image." }
+# A build from before --card draws every card, and the first one would pass for this one.
+if (@(Get-ChildItem $outDir).Count -ne 1) { throw "Setsmith's build is too old for card.ps1. Run tools\check.ps1 (on Linux tools/linux/setup.sh)." }
 
 # 6. Save the set (old copy as .bak) and the PNG.
-$all = @($parts.head) + @($parts.cards | ForEach-Object { $_ }) + @($parts.tail)
-[IO.File]::WriteAllText((Join-Path $setDir "set"), ($all -join "`n") + "`n", $utf8)
 $newZip = Join-Path $work "new.mse-set"
 [IO.Compression.ZipFile]::CreateFromDirectory($setDir, $newZip)
 if (Test-Path $Set) { Copy-Item $Set "$Set.bak" -Force }

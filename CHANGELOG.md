@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 (2026-12-23)
+- Cards made with /card appear much faster: only the new card is drawn, not the whole set.
+- Redoing a card with /card keeps its back-face art, cutout and artist credit.
+- /card designs with real balance numbers and current card wording, and points out unusual stats before drawing.
+
 ## 0.1.4 (2026-12-23)
 - New logo on the home screen and in the About window, to match the new icon.
 

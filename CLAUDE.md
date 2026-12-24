@@ -13,6 +13,7 @@ Build and test. Run from the repo root in PowerShell.
 | Build + render test + GUI smoke test | `powershell -NoProfile -ExecutionPolicy Bypass -File tools\check.ps1` |
 | Rebuild the slim template data | `powershell -NoProfile -ExecutionPolicy Bypass -File tools\make-slim-data.ps1` |
 | Installed copy + Desktop and Start menu shortcuts | `Build Setsmith.bat` (data, build, copy to `..\Setsmith App`; `tools\build-app.ps1`). Run after meaningful changes |
+| Test the `/card` tools (after changing `card*.ps1` or the export code) | `powershell -NoProfile -ExecutionPolicy Bypass -File tools\card-test.ps1` |
 | Speed bench (start-up and export times, avg/p90/worst, memory) | `powershell -NoProfile -ExecutionPolicy Bypass -File tools\bench.ps1` (after `check.ps1`; results in `claude/checkup.md`) |
 | Make cards on Linux (cloud sessions) | `tools/linux/setup.sh` once (about 2 minutes), then `tools/linux/card.sh` with the same options as `card.ps1` |
 | Task board | `claude/board.md` (`Board.bat` opens it; format `../claude/kit/board/README.md`) |

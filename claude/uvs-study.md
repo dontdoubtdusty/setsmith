@@ -72,21 +72,23 @@ Figures are for the 1,022 2026-era cards unless marked "all".
 
 **Check value is fixed by type.** Attacks check **3** (95%); foundations, assets, backups **5** (92%); actions mostly 5, sometimes 4 or 6. Cheaper or pricier cards do not change it. This is the main cost of an attack: it is a poor card to flip.
 
-**Attacks:** difficulty 4 or 5 (82%). Speed + damage grows about 1.8 per difficulty point:
+(Corrected 2026-12-23 after a second count; the working rules are in `.claude/skills/card/reference/uvs.md`.)
+
+**Attacks:** difficulty 4 or 5 (82%). The rule is **speed + damage = 2 x difficulty**, minus the keyword costs below; at difficulty 3 to 6 four in five attacks sit on it or 1 under. The averages are lower, because cards that pay for a keyword or grow in play pull them down:
 
 | Difficulty | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|
 | Speed + damage | 5.8 | 7.6 | 9.3 | 11.2 | 11.3 | 12.8 |
 | Typical split | 3 / 3 | 4 / 4 | 4 / 5 | 5 / 6 | 5 / 7 | 6 / 7 |
 
-- Damage runs 0.5 to 1.5 above speed, more so at higher difficulty. Zones: mid 43%, high 31%, low 26%; low attacks are slightly weaker (-0.2).
-- What a keyword costs in speed + damage (all eras, against the line above): **Throw -1.4**, Stun -0.6, Echo -0.6, Tension -0.5, an Enhance ability -0.2. Free or nearly so: EX, Powerful, Breaker, Weapon, Fury, Ranged, Punch, Kick (all within 0.2). No abilities at all buys only +0.3. Flash +0.7 and Quest +0.4 are the only "upside" keywords that are not paid for in stats.
+- Damage runs 0.5 to 1.5 above speed, more so at higher difficulty. Zones: mid 43%, high 31%, low 26%; low attacks were slightly weaker in older sets only.
+- What a keyword costs in speed + damage (the usual price, not the average): **Throw -2**, Stun -1 per point, Echo -1, Tension -1. Free: EX, Powerful, Breaker, Quest, the traits, and ordinary effects such as drawing a card. So stats never show that a card has too much text.
 - Ratings: EX 2 or 3, Powerful 2 or 3, Stun 1 (sometimes 2), Breaker 1, Quest 1.
-- Attack block modifiers are small: +1 or +2 (about 1.7 on average), falling slightly at difficulty 6.
+- Attack block modifiers are small: +1 or +2 (about 1.7 on average), falling slightly at difficulty 6. **Lower is better for the owner**: it is added to the difficulty of the block.
 
 **Foundations:** difficulty 1 or 2 (85%), check 5, block +2 or +3 in any zone, mid slightly most often. Typical text is **one** ability, usually `Enhance Flip:` or `Response Flip:` with a small effect (+/-2 speed, +1 damage, draw 1, gain a keyword like Breaker: 1). Difficulty 3+ foundations carry stronger or two-part effects, or come with a discount clause ("gets -2 difficulty if ..."). Difficulty 0 exists only as plain guards (High Guard +3 high, no text).
 
-**Costs on abilities** (2026 era): Flip 23%, Commit 17%, free 15%, Remove 5%, Sacrifice 5%, Drive N 4%, Mill N, Spend N momentum. Flip is the standard foundation cost; Commit is the standard character and asset cost.
+**Costs on abilities** (2026 era): free 52% (624 of 1,205; the first count said 15% because it skipped labels written `**Enhance:**`, which `tools/uvs-study/analyze.py` still does). By type: attacks 77% free; characters 62% free, 15% Commit; foundations 37% Flip, 18% free, 17% Commit; assets 38% Commit.
 
 **Actions and assets:** difficulty spread 0-5, check 5 (actions sometimes 4). Assets cannot be committed to checks, so they get stronger abilities. **Backups:** difficulty 1-5, stamina 3-6, usually Ally/Elusive/Unique, mostly a +0 mid block.
 
@@ -101,11 +103,11 @@ Characters have 2 or 3 symbols (98%), one or two traits, and usually 2 abilities
 
 **Symbols:** non-character cards have 1 symbol (68%) or 3 (25%); the 12 resources are used about evenly; Infinity is about 2%.
 
-**Text box:** the rules text averages 130-180 characters for attacks; longer text is paid for with a higher difficulty (difficulty 8 attacks average 179).
+**Text box:** the rules text averages 130-180 characters for attacks; rarity drives the length, not difficulty (133 to 144 characters at difficulty 3 to 6; median 93 at Common, 226 at Secret Rare).
 
 ### Quick guide for a fair custom card
 
-- Attack: pick difficulty 4 or 5, check 3, speed + damage 7-8 (diff 4) or 9-10 (diff 5), block +1 or +2. Subtract about 1.5 for Throw or 0.5 for Stun.
+- Attack: pick difficulty 4 or 5, check 3, speed + damage 8 (diff 4) or 10 (diff 5), block +1 or +2. Subtract 2 for Throw and 1 per point of Stun.
 - Foundation: difficulty 1-2, check 5, block +2/+3, one Flip or Commit ability with a small effect.
 - Character: hand 6 and about 31 health, or hand 7 and about 22; 2-3 symbols; two abilities.
 
@@ -114,4 +116,4 @@ Characters have 2 or 3 symbols (98%), one or two traits, and usually 2 abilities
 1. Done 2026-11-12: the digits are the FT01 glyphs (`tools/uvs-study/make_digits.py`).
 2. Done 2026-11-12: shields matched already; speed badges redrawn with the zone arrow. Damage starburst redrawn the same day: the print's uneven 11 points, traced from four FT01 cards, with the number moved to the print's spot (center 655, 756).
 3. Per-set number styles as a Set info option, starting with the TK802 squared face (cuts already exist).
-4. Optional: a "balance hint" in `/card` that warns when an attack's speed + damage is far off the table above.
+4. Done 2026-12-23: `tools/card-check.ps1` warns about stats and wording before `/card` draws a card.

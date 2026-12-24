@@ -21,9 +21,8 @@ edit("make-m15-hd.ps1", [
     ("Image.FromFile(path)", "Image.FromFile(path.Replace('\\\\','/'))"),
     ("bmp.Save(path,", "bmp.Save(path.Replace('\\\\','/'),"),
 ])
-# Join-Path would turn the template's escaped quotes (\") into slashes.
+# The exe has another name and place, and the Windows PATH does not apply.
 edit("card.ps1", [
     ('Join-Path $repo "build\\setsmith.com"', f'"{exe}"'),
     ('$env:PATH = "C:\\Windows\\system32;C:\\Windows"', ""),
-    ("$template = Join-Path $outDir '{", "$template = $outDir + '/{"),
 ])

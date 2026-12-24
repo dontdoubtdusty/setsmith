@@ -67,6 +67,7 @@ community-maintained version that the M15 template pack is built for. That versi
 | 2026-12-22 | Words too long for a line get a hyphen, through a new text style setting `hyphenate` that only the UVS card name uses. The hyphen is drawn, not stored, so the card's name stays the same for `/card` redos. At least 3 letters stay on each side; it does not follow syllables. |
 | 2026-12-22 | Linux setup works in `/opt/setsmith` instead of the clone, so a cloud environment's setup script can prepare it once (kept about two days). No prebuilt download: it would mean publishing a release. |
 | 2026-12-23 | New icon: a simple old-school PC icon, drawn as pixel art (three fanned cards, the front one white with a gold diamond). Why: the owner found generated pictures "too AI" and wanted it to look like a simple old PC icon. |
+| 2026-12-23 | `/card` designs before it draws (brief, three ideas, similar real cards, one critique) and shows one card unless asked for options. The checker only warns, because real cards break its rules too (a third of UVS cards, a fifth of Magic cards). Rules live in one guide per game; real card data stays in `study/`, because this repo is public. |
 
 
 
