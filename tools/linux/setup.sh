@@ -61,9 +61,9 @@ build_exe() {
 
 # Downloads only the packages and fonts Setsmith uses from the M15 pack.
 fetch_pack() {
-  [ -f "$PACK/.ready" ] && return
+  [ -f "$PACK/.ready" ] && [ -d "$PACK/Magic - Fonts" ] && return
   [ -d "$PACK/.git" ] || git clone -q --filter=blob:none --no-checkout --shallow-since=2025-06-01 "$PACK_URL" "$PACK"
-  local dirs=(fonts data/dictionaries)
+  local dirs=("Magic - Fonts" data/dictionaries)
   local p; for p in magic.mse-game magic-m15.mse-style magic-m15-{mainframe-planeswalker,mainframe-tokens,saga,mainframe-dfc,adventure,altered,showcase-etched-foil,treasure-maps}.mse-style \
     magic-{blends,modules,default-image,mainframe-extras,pride,watermarks}.mse-include magic-mana-{large,small}.mse-symbol-font; do dirs+=("data/$p"); done
   git -C "$PACK" sparse-checkout set --cone "${dirs[@]}"
@@ -76,7 +76,8 @@ fetch_pack() {
 # Installs the card fonts for this user.
 install_fonts() {
   mkdir -p ~/.fonts/setsmith
-  find "$PACK/fonts" "$REPO/templates/fonts" -iname '*.[to]tf' -exec cp -u {} ~/.fonts/setsmith/ \; 2>/dev/null || true
+  find "$PACK/Magic - Fonts" -maxdepth 1 -iname '*.[to]tf' -exec cp -u {} ~/.fonts/setsmith/ \;
+  find "$REPO/templates/fonts" -iname '*.[to]tf' -exec cp -u {} ~/.fonts/setsmith/ \;
   fc-cache
 }
 
