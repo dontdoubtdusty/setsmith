@@ -73,11 +73,15 @@ fetch_pack() {
   touch "$PACK/.ready"
 }
 
-# Installs the card fonts for this user.
+# Installs the card fonts for this user, with kerning off because it misplaces letters on Linux (the "Ve" in a title).
 install_fonts() {
   mkdir -p ~/.fonts/setsmith
   find "$PACK/Magic - Fonts" -maxdepth 1 -iname '*.[to]tf' -exec cp -u {} ~/.fonts/setsmith/ \;
   find "$REPO/templates/fonts" -iname '*.[to]tf' -exec cp -u {} ~/.fonts/setsmith/ \;
+  mkdir -p ~/.config/fontconfig/conf.d
+  printf '%s\n' '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd">' \
+    '<fontconfig><match target="font"><edit name="fontfeatures" mode="append"><string>kern off</string></edit></match></fontconfig>' \
+    > ~/.config/fontconfig/conf.d/90-setsmith-no-kerning.conf
   fc-cache
 }
 
