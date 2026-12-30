@@ -2,6 +2,13 @@
 
 Newest first. Keep each entry short: what changed, what was verified, what's next.
 
+## 2026-12-30 (Birb Cube cards from the cloud, reviewed on the PC)
+
+- **Cards:** seven Magic and one UVS in `cards/`. Changed: Verdewing 2G to 1GU (a growing flyer is not green), Magic Birb Cube's ability 3 to 4 mana, UVS Birb Cube also draws a card with an Ally in the card pool, Chaos instead of Life, trait Habitat (made up).
+- **Verified:** all eight redrawn on the PC and looked at one by one; the checker had no warnings. Not playtested. No code changed, so no version bump.
+- **Found:** Magic cards drawn on Linux have cramped, oversized rules text; the PC draws the same set cleanly. Cause not looked for (board, "/card away from the PC").
+- **Next:** playtest; sharper bird art and a set symbol before printing.
+
 ## 2026-12-24 (0.3.3: Sagas with the right chapters)
 
 - **Fixed:** `/card` Sagas with one, two or four chapters get the right boxes, numerals and "Sacrifice after" numeral by themselves (`Add-SagaStyling` in `tools/card.ps1`; why there: `ROADMAP.md`, decisions). With `snap chapter to box` in the card file, the numeral also counts chapters that share a box. The guide's Saga row says so.
