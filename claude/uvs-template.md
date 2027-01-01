@@ -35,8 +35,8 @@ UVS Games allows and encourages custom proxies.
 - `D:\My Documents\rpret\GitHub\uvsrefs.txt`: about 37 uvsultra.online previews (358 x 500) plus 4 larger images.
 - Official 744 x 1039 PNGs from uvsgames.com news posts (e.g. `BL01-003-CH-RafatheExo-Soldier-1.png`).
 - TCGplayer product images, 1000 px tall: `https://tcgplayer-cdn.tcgplayer.com/product/<id>_in_1000x1000.jpg`. Use these for measuring.
-- How to Play guide: `https://uvsgames.com/wp-content/uploads/2025/09/How_to_Play-2025.pdf`. It names the card parts (pages 5-8).
-- Rules Reference v1.2.12: `https://uvsgames.com/wp-content/uploads/2026/08/UniVersus-Rules-Reference-v1.2.12-8-14-2026.pdf`
+- How to Play guide: `https://bossstage.com/downloads/how-to-play.pdf`. It names the card parts (pages 5-8).
+- Rules Reference v1.2.12: `https://bossstage.com/downloads/rules-reference-v1.2.12.pdf` (saved as `study/docs/RulesRef.pdf`; newer versions: `https://bossstage.com/play/rules`)
 
 ## Card anatomy (2026 portrait frame)
 

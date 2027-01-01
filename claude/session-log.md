@@ -2,6 +2,12 @@
 
 Newest first. Keep each entry short: what changed, what was verified, what's next.
 
+## 2027-01-01 (official rules links moved)
+
+- **Changed:** the Rules Reference and How to Play links in `claude/uvs-template.md` now point to bossstage.com. UVS Games handed UniVersus to Boss Stage, Inc. in November 2026, and the old links give a 404. Newer versions appear at `https://bossstage.com/play/rules`. Docs only, no version bump.
+- **Verified:** both new links download. The Rules Reference (v1.2.12) is the same file, byte for byte, as `study/docs/RulesRef.pdf`, so no second copy was saved.
+- **Found, not changed:** `tools/extract-uvs-symbols.ps1` (line 21) still downloads How to Play from the dead address, and `claude/uvs-research.md` still sends you to uvsgames.com for rules and ban lists (now `https://bossstage.com/play/formats-and-ban-lists`). The new How to Play file differs in size from our copy, so test the symbol cutting before swapping that link.
+
 ## 2026-12-30 (Birb Cube cards from the cloud, reviewed on the PC)
 
 - **Cards:** seven Magic and one UVS in `cards/`. Changed: Verdewing 2G to 1GU (a growing flyer is not green), Magic Birb Cube's ability 3 to 4 mana, UVS Birb Cube also draws a card with an Ally in the card pool, Chaos instead of Life, trait Habitat (made up).
