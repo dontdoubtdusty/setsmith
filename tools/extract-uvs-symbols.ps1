@@ -18,7 +18,7 @@ New-Item -ItemType Directory -Force $work | Out-Null
 if ($Pdf -eq "") {
   $Pdf = Join-Path $work "How_to_Play-2025.pdf"
   if (-not (Test-Path $Pdf)) {
-    Invoke-WebRequest "https://uvsgames.com/wp-content/uploads/2025/09/How_to_Play-2025.pdf" -OutFile $Pdf -UseBasicParsing
+    Invoke-WebRequest "https://bossstage.com/downloads/how-to-play.pdf" -OutFile $Pdf -UseBasicParsing
   }
 }
 # The symbol grid at 1200 dpi (the page is 11 x 8.5 in).

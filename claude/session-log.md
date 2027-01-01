@@ -2,6 +2,13 @@
 
 Newest first. Keep each entry short: what changed, what was verified, what's next.
 
+## 2027-01-01 (Battra Arrives, and the last dead UniVersus links)
+
+- **Answered:** Battra Arrives (GDZ01-159) is a rare foundation from the Godzilla set: after a rival plays an ability on a foundation, it cancels that ability and seals the foundation. It is banned in Standard and Hero Too (Boss Stage's ban list, and the legality PDF updated August 14, 2026).
+- **Changed:** `claude/uvs-research.md` has the official ban facts and points to bossstage.com. `tools/extract-uvs-symbols.ps1` downloads How to Play from Boss Stage (owner said yes). No version bump: notes and a private tool, nothing in the app.
+- **Verified:** the 26 symbols cut from the new guide look the same as those from our copy; the largest color difference is 2 steps out of 255. The script's own download was run into a scratch folder and gave the same 26. The symbols in use were not touched (they match our copy of the guide).
+- **Not found:** an official source for the ban's start date (2026-08-10 comes from search summaries).
+
 ## 2027-01-01 (official rules links moved)
 
 - **Changed:** the Rules Reference and How to Play links in `claude/uvs-template.md` now point to bossstage.com. UVS Games handed UniVersus to Boss Stage, Inc. in November 2026, and the old links give a 404. Newer versions appear at `https://bossstage.com/play/rules`. Docs only, no version bump.

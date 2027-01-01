@@ -1,4 +1,5 @@
 # File map
+<!-- file-map.js ran 2027-01-01T13:47:01Z -->
 
 The places where Setsmith differs from upstream. Use `git diff upstream/master..main --stat` for the full list.
 
